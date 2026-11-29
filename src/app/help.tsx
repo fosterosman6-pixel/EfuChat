@@ -106,6 +106,7 @@ export default function Help() {
         />
         <Row left={<Tile name="help" bg={colors.surface100} fg={colors.navy} />} title="App version" subtitle={`${Constants.expoConfig?.version ?? ''} · build ${(process.env.EXPO_PUBLIC_BUILD ?? 'dev').slice(0, 7)} · EfuChat by EfuLogistix`} last />
       </Card>
+      <T style={{ textAlign: 'center', color: colors.muted, marginTop: 16 }}>EfuChat is a product of EfuLogistix and Technologies, Mangochi, Malawi.</T>
     </ScrollView>
   );
 }

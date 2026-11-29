@@ -1,0 +1,35 @@
+# EfuChat: rules for every session
+
+Read this first. Keep it updated when something changes.
+
+## What this is
+EfuChat: chat, feed, stories, reels, market and send-money app for Malawi, a product of EfuLogistix and Technologies. Expo / React Native app (`src/`), Firebase backend (rules, `functions/`), a web admin (`admin/`). Brand: EfuLogistix navy and lime, Open Sans.
+
+## Rules (from the owner)
+- New screens or layout changes: send drawn mockups (pictures) first, build after approval.
+- Leave existing icons alone unless asked. Text must never be small (WhatsApp-size or larger, for users with sight problems).
+- Check first (typecheck, rules tests); build the APK only when told ("Build"). Batch changes; use `[skip ci]`.
+- Do not name technology providers in public text (terms, privacy, store text). Never enter secrets for the owner.
+- Money: paid directly with Airtel Money and TNM Mpamba, no in-app balance.
+- Booking a matola: opens the EfuLogistix app for now; booking inside EfuChat comes later.
+
+## Harness
+- App: `npm run typecheck`. Server functions: `npm --prefix functions run typecheck`.
+- Security rules (31 tests): `npx firebase-tools emulators:exec --only firestore --project demo-efuchat "npm --prefix rules-test test"` after `npm --prefix rules-test ci`.
+- No lint config yet (`npx expo lint` tries to install one and needs a network host that is blocked here).
+
+## Untested areas (no automated tests)
+Every screen, the offline and push behaviour, calls, and all server functions (only the security rules have tests).
+
+## Known problems
+- Airtel and TNM collection and payout are not connected (`functions/src/mobileMoney.ts` TODOs); needs merchant accounts.
+- Reels, group calls, group invite links, message search, group photos and QR scan show "coming soon".
+- Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
+
+## Done means
+1. Typecheck (app and functions) passes and the rules tests pass.
+2. Any rules or function change is deployed, then confirmed.
+3. The final message says what was checked and what was not.
+
+## Keep this file current
+Update this file in the same commit whenever a folder, rule, test or known problem changes.

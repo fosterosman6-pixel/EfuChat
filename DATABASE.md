@@ -98,5 +98,5 @@ Local checks (no deploy):
 ```bash
 npm --prefix functions run typecheck                                       # compile the server code
 npx firebase-tools emulators:exec --only firestore --project demo-efuchat \
-  "npm --prefix rules-test install && npm --prefix rules-test test"       # 15 security rule tests
+  "npm --prefix rules-test install && npm --prefix rules-test test"       # 31 security rule tests
 ```

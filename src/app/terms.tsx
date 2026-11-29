@@ -14,6 +14,7 @@ const UPDATED = '25 November 2026';
 type Section = { title: string; body: string };
 
 const PRIVACY: Section[] = [
+  { title: 'Who we are', body: 'EfuChat is a product of EfuLogistix and Technologies, Mangochi, Malawi. In these terms, "we" means EfuLogistix and Technologies.' },
   { title: 'What we collect', body: 'Your phone number, and the name, photo, username, about line and town you add to your profile. The messages, photos, voice notes, videos, documents, locations and contacts you send. Who you call, when, and for how long. A notification token so your phone can ring and show new messages.' },
   { title: 'Your phone contacts', body: 'When you allow it, EfuChat checks which numbers in your phone book use EfuChat so you can find friends. We do not keep a copy of your phone book.' },
   { title: 'Messages and files', body: 'Your chats are stored on secure cloud servers so they reach every phone you sign in on. Only the people in a chat can open its messages and files. Messages are protected while they travel, but they are not end-to-end encrypted yet.' },
@@ -26,6 +27,7 @@ const PRIVACY: Section[] = [
 ];
 
 const TERMS: Section[] = [
+  { title: 'Who we are', body: 'EfuChat is a product of EfuLogistix and Technologies, Mangochi, Malawi. In these terms, "we" means EfuLogistix and Technologies.' },
   { title: 'Who can use EfuChat', body: 'You must be at least 16 years old and use your own phone number. Keep your phone and sign-in code safe; you are responsible for what is sent from your account.' },
   { title: 'Be respectful', body: 'Do not use EfuChat to bully, threaten, harass or scam anyone, to share sexual content involving children, to spread hate, or to break the law. Do not send spam or pretend to be someone else.' },
   { title: 'Market', body: 'Sales in Market are between the buyer and the seller. Describe items honestly, use real photos and only sell what you own and are allowed to sell. EfuChat is not part of the sale, but we will remove fake listings and block scammers.' },
