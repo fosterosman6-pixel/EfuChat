@@ -66,9 +66,11 @@ export const erpSummary = onRequest({ region: REGION, secrets: [ERP_KEY] }, asyn
 });
 
 /**
- * POST { p_since: ISO date } with header X-Erp-Key.
- * Returns people who joined or were active since then: phone, name, role, dates, Market sales and message opt-in.
- * Only a short summary: never chats, posts or money details.
+ * POST { p_since: ISO date, p_after?: phone, p_limit?: 1..5000 } with header X-Erp-Key.
+ * Returns people who joined, were active, or changed their message choice since then: phone, name, role,
+ * dates, Market sales and message opt-in. Sorted by phone; the back office asks for the next page with
+ * p_after = the last phone it got. Only a short summary: never chats, posts or money details.
+ * The "Messages from EfuLogistix and Technologies" switch must also write settings.companyMessagesAt.
  */
 export const erpPeople = onRequest({ region: REGION, secrets: [ERP_KEY], timeoutSeconds: 300 }, async (req, res) => {
   if (req.method !== 'POST' || !allowed(req.get('x-erp-key') ?? '')) {
@@ -77,20 +79,46 @@ export const erpPeople = onRequest({ region: REGION, secrets: [ERP_KEY], timeout
   }
   const sinceMs = Date.parse(String(req.body?.p_since ?? ''));
   const since = Timestamp.fromMillis(Number.isFinite(sinceMs) ? sinceMs : 0);
+  const after = typeof req.body?.p_after === 'string' ? req.body.p_after : '';
+  const limit = Math.max(1, Math.min(Number(req.body?.p_limit) || 1000, 5000));
+
+  // Every match, read in pages of 1,000 so no one is cut off.
+  async function all(q: FirebaseFirestore.Query) {
+    const out: FirebaseFirestore.QueryDocumentSnapshot[] = [];
+    let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (;;) {
+      const snap = await (last ? q.startAfter(last) : q).limit(1000).get();
+      out.push(...snap.docs);
+      if (snap.size < 1000) return out;
+      last = snap.docs[snap.docs.length - 1];
+    }
+  }
   const users = db.collection(C.users);
-  const [active, joined] = await Promise.all([
-    users.where('lastActiveAt', '>=', since).limit(2000).get(),
-    users.where('createdAt', '>=', since).limit(2000).get(),
+  const [active, joined, consent] = await Promise.all([
+    all(users.where('lastActiveAt', '>=', since).orderBy('lastActiveAt')),
+    all(users.where('createdAt', '>=', since).orderBy('createdAt')),
+    all(db.collectionGroup('private').where('settings.companyMessagesAt', '>=', since).orderBy('settings.companyMessagesAt')),
   ]);
-  const docs = new Map([...active.docs, ...joined.docs].map((d) => [d.id, d]));
-  const privateRefs = [...docs.keys()].map((uid) => db.doc(`${C.userPrivate(uid)}/account`));
-  const privates = privateRefs.length ? await db.getAll(...privateRefs) : [];
+  const uids = new Set([...active, ...joined].map((d) => d.id));
+  for (const p of consent) if (p.ref.parent.parent) uids.add(p.ref.parent.parent.id);
+
+  const ids = [...uids];
+  const privates: FirebaseFirestore.DocumentSnapshot[] = [];
+  const profiles = new Map<string, FirebaseFirestore.DocumentSnapshot>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const part = ids.slice(i, i + 300);
+    const [ps, us] = await Promise.all([
+      db.getAll(...part.map((uid) => db.doc(`${C.userPrivate(uid)}/account`))),
+      db.getAll(...part.map((uid) => users.doc(uid))),
+    ]);
+    privates.push(...ps);
+    us.forEach((u) => profiles.set(u.id, u));
+  }
 
   const people = privates
-    .filter((p) => p.exists && typeof p.get('phone') === 'string')
+    .filter((p) => p.exists && typeof p.get('phone') === 'string' && profiles.get(p.ref.parent.parent!.id)?.exists)
     .map((p) => {
-      const uid = p.ref.parent.parent!.id;
-      const u = docs.get(uid)!;
+      const u = profiles.get(p.ref.parent.parent!.id)!;
       return {
         phone: p.get('phone') as string,
         name: (u.get('name') as string) ?? null,
@@ -100,6 +128,9 @@ export const erpPeople = onRequest({ region: REGION, secrets: [ERP_KEY], timeout
         count: Number(u.get('counts.sales')) || 0,
         messages_consent: p.get('settings.companyMessages') === true,
       };
-    });
+    })
+    .filter((p) => p.phone > after)
+    .sort((a, b) => (a.phone < b.phone ? -1 : a.phone > b.phone ? 1 : 0))
+    .slice(0, limit);
   res.json(people);
 });
