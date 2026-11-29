@@ -71,9 +71,19 @@ export function Pill({ kind, children }: { kind: 'ok' | 'warn' | 'bad' | 'info';
   return <span className={`pill ${kind}`}>{children}</span>;
 }
 
-export function Stat({ label, value, note, icon }: { label: string; value: ReactNode; note?: ReactNode; icon: string }) {
+/** Opens another admin page (the page name is the nav label). */
+export function goTo(page: string) {
+  location.hash = encodeURIComponent(page);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+export function Stat({ label, value, note, icon, to }: { label: string; value: ReactNode; note?: ReactNode; icon: string; to?: string }) {
   return (
-    <section className="panel stat" style={{ gap: 8 }}>
+    <section
+      className="panel stat"
+      style={{ gap: 8, cursor: to ? 'pointer' : undefined }}
+      {...(to ? { role: 'link', tabIndex: 0, 'aria-label': `${label}: open ${to}`, onClick: () => goTo(to), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') goTo(to); } } : {})}
+    >
       <div className="row">
         <span className="label">{label}</span>
         <span className="av" style={{ width: 36, height: 36, background: 'var(--lime1)' }}>

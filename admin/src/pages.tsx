@@ -13,7 +13,7 @@ import {
 } from 'firebase/firestore';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { db, Role } from './firebase';
-import { Chips, Icon, mwk, Panel, Person, Pill, Rows, Stat, useAct, useQuery, when } from './ui';
+import { Chips, goTo, Icon, mwk, Panel, Person, Pill, Rows, Stat, useAct, useQuery, when } from './ui';
 
 type Props = { role: Role };
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -71,10 +71,10 @@ export function Dashboard(_: Props) {
       <Top title="Dashboard" sub={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} />
       <div className="body">
         <div className="grid4">
-          <Stat label="People on EfuChat" value={<Count q={query(collection(db, 'users'))} />} icon="person" note={`${today.signups ?? 0} new today`} />
-          <Stat label="Live posts" value={<Count q={query(collection(db, 'posts'), where('status', '==', 'live'))} />} icon="reels" note={`${today.posts ?? 0} today`} />
-          <Stat label="Items for sale" value={<Count q={query(collection(db, 'listings'), where('status', '==', 'live'))} />} icon="bag" note={`${today.orders ?? 0} orders today`} />
-          <Stat label="Earned today" value={mwk(today.earnedMWK)} icon="wallet" note={`${mwk(today.movedMWK)} moved`} />
+          <Stat label="People on EfuChat" value={<Count q={query(collection(db, 'users'))} />} icon="person" to="Users" note={`${today.signups ?? 0} new today`} />
+          <Stat label="Live posts" value={<Count q={query(collection(db, 'posts'), where('status', '==', 'live'))} />} icon="reels" to="Content" note={`${today.posts ?? 0} today`} />
+          <Stat label="Items for sale" value={<Count q={query(collection(db, 'listings'), where('status', '==', 'live'))} />} icon="bag" to="Market" note={`${today.orders ?? 0} orders today`} />
+          <Stat label="Earned today" value={mwk(today.earnedMWK)} icon="wallet" to="Money" note={`${mwk(today.movedMWK)} moved`} />
         </div>
         <div className="grid2">
           <Panel title="Last 7 days" right={<span className="muted">Sign-ups and messages (÷10)</span>}>
@@ -102,7 +102,7 @@ export function Dashboard(_: Props) {
                 <table className="table">
                   <tbody>
                     {rows.map((r) => (
-                      <tr key={r.id}>
+                      <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => goTo('Reports')}>
                         <td>{r.target?.type}</td>
                         <td>{r.count} reports</td>
                         <td>{r.urgent ? <Pill kind="bad">Urgent</Pill> : <Pill kind="warn">Open</Pill>}</td>

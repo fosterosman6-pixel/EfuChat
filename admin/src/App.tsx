@@ -72,6 +72,14 @@ export default function App() {
   useEffect(() => {
     location.hash = page;
   }, [page]);
+  useEffect(() => {
+    const onHash = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      if (NAV.some((n) => n[1] === h)) setPage(h as Page);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   if (user === undefined) return <div className="gate" />;
 
