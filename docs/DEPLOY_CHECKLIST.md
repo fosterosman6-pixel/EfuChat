@@ -22,6 +22,10 @@ The final message of the deploy says which lines were checked and which were not
 14. **AI features** - use a router over free model providers with automatic fallback instead of one paid model, where it fits.
 15. **Jakob's Law layout** - at most 5 bottom tabs; Home far left, Profile/Me far right; Create button in the middle; swipe from the edge goes back; pull down to refresh on every list.
 16. **CodeRabbit** - read the review report emails (Gmail) and act on what they flag before deploying.
+17. **Patch fast** - (from the "AI vs AI cyber brief" video: AI attack tools scan for weak servers, guess passwords and add ready-made exploits the same day a flaw is fixed) install security updates for the runtime, packages and server software as soon as they ship; check for known flaws in dependencies before deploying.
+18. **Turn on MFA** - multi-factor login on every account that can change or deploy anything (GitHub, Cloudflare, database, Firebase/Google, email, app stores) and on the admin sign-in. Use app or key codes, not only SMS.
+19. **Lock down uploads** - never let an uploaded file run as code: check type and size, store uploads away from the app code, serve them as plain files (nosniff), and never execute or render them as pages.
+20. **Least access** - keys and accounts get only the access they need, so a stolen one cannot reach the whole cloud account; rotate keys that may have leaked.
 
 ## C. This project's own rules (never skip)
 - Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
