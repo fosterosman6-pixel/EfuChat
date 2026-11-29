@@ -1,0 +1,36 @@
+# Pre-deploy checklist (all apps: EfuChat, EfuLogistix, Kongo, EmuRide, CRM/ERP)
+
+Run it in order before every deployment. Tick each line or write why it does not apply.
+The final message of the deploy says which lines were checked and which were not.
+
+## A. The 10 steps
+1. **Environment variables** - database credentials, API keys and tokens live in environment variables or the host's secret settings, never in code, never in a commit.
+2. **Secrets** - no secret in the repo, logs, screenshots or chat. Owner types secrets. Rotate anything that leaked.
+3. **Debug mode off** - no debug flags, test accounts, verbose logs or dev URLs in the release build.
+4. **Database migrations ready** - written, saved in the repo, run on a scratch copy first, applied, then confirmed by querying. Rules (Firestore/RLS) deployed with them.
+5. **Security** - access rules checked (who can read/write what), auth on every endpoint, no open admin, dependencies up to date.
+6. **Validation** - every input checked on the server, not only in the app (ids, amounts, lengths, types).
+7. **HTTPS** - every address, API and web page uses HTTPS only.
+8. **Logging** - errors are logged with enough detail to find the cause, without personal data or secrets.
+9. **Monitoring** - something tells us when it breaks (uptime check, error reports, billing/usage alerts).
+10. **Rollback plan** - the previous version is kept and the steps to go back are written down before deploying.
+
+## B. Extra gates (from the shared videos)
+11. **Project map first** - use the project map (file/function/link graph) instead of re-reading the whole codebase; update it after big changes.
+12. **Second opinion** - important claims need evidence; an unproven claim does not decide anything. A second reviewer (or a second pass) checks before calling it finished.
+13. **Clone protection** - release builds are hardened so the app is slow and costly to copy (obfuscation, no secrets in the bundle; BLA is a free open-source tool).
+14. **AI features** - use a router over free model providers with automatic fallback instead of one paid model, where it fits.
+15. **Jakob's Law layout** - at most 5 bottom tabs; Home far left, Profile/Me far right; Create button in the middle; swipe from the edge goes back; pull down to refresh on every list.
+16. **CodeRabbit** - read the review report emails (Gmail) and act on what they flag before deploying.
+
+## C. This project's own rules (never skip)
+- Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
+- New screens or layout changes: drawn mockups first. Existing icons untouched unless asked.
+- No technology provider names in public text. Money is shown in each country's own currency.
+- "Done" means proven: checks run, database change confirmed, final message lists what was and was not checked.
+
+## D. EfuChat specifics
+- `npm run typecheck`, `npm --prefix functions run typecheck`, and the 31 rules tests pass.
+- Worker (`token-worker/`): secrets stay in Worker settings (AGORA_APP_CERT, FIREBASE_PROJECT_ID, PUSH_SA, GCP_PROVIDER); upload keeps bindings; note the previous version for rollback.
+- Admin (`chat-admin.efulogistixtech.com`) must not touch the EfuLogistix admin.
+- Reels stay off (`REELS_ENABLED=false`) until the Storage bucket and rules are deployed.

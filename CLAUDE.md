@@ -27,6 +27,7 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 - Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
 
 ## Done means
+0. Run `docs/DEPLOY_CHECKLIST.md` before any deployment.
 1. Typecheck (app and functions) passes and the rules tests pass.
 2. Any rules or function change is deployed, then confirmed.
 3. The final message says what was checked and what was not.
