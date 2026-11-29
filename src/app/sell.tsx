@@ -2,7 +2,7 @@ import { dialog } from '../components/Dialog';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Header, Icon, T, Tile, ScaledTextInput } from '../components/ui';
 import { CATEGORIES, createListing, type Category, type Condition } from '../lib/market';

@@ -1,7 +1,7 @@
 import { signInWithPhoneNumber } from '@react-native-firebase/auth';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogoMark, Wordmark } from '../components/Logo';
 import { Button, Icon, T, styles as ui, ScaledTextInput } from '../components/ui';

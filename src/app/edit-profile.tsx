@@ -2,7 +2,7 @@ import { dialog } from '../components/Dialog';
 import type React from 'react';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Header, Icon, T, ScaledTextInput } from '../components/ui';
 import * as ImagePicker from 'expo-image-picker';

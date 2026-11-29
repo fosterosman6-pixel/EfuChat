@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dialog } from '../components/Dialog';
 import { Avatar, Button, Header, Icon, ScaledTextInput, T } from '../components/ui';
 import { openDirectChat, subscribeChats, chatTitle } from '../lib/chats';
 import { db } from '../lib/firebase';

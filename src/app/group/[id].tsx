@@ -2,7 +2,7 @@ import { dialog } from '../../components/Dialog';
 import { doc, getDoc } from '@react-native-firebase/firestore';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PersonRow } from '../../components/PersonRow';
 import { Avatar, Card, Icon, IconButton, Row, SectionLabel, T, Tile, Toggle, ScaledTextInput } from '../../components/ui';

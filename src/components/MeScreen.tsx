@@ -1,8 +1,7 @@
-import { pushStatus } from '../lib/push';
+import { pushStatus , unregisterPush } from '../lib/push';
 import { dialog } from './Dialog';
 import { useEffect, useState } from 'react';
 import { signOut } from '@react-native-firebase/auth';
-import { unregisterPush } from '../lib/push';
 import { router } from 'expo-router';
 import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -182,7 +182,7 @@ export default function CallScreen() {
       if (statusRef.current === 'accepted') setCallStatus(id, 'ended').catch(() => {});
       if (statusRef.current === 'ringing') setCallStatus(id, outgoing ? 'cancelled' : 'declined').catch(() => {});
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
     [id, outgoing],
   );
 

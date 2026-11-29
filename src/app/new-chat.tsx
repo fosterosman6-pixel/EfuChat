@@ -1,7 +1,7 @@
 import { dialog } from '../components/Dialog';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PersonRow } from '../components/PersonRow';
 import { Avatar, Button, Card, Header, Icon, IconButton, Row, SectionLabel, T, Tile, ScaledTextInput } from '../components/ui';
@@ -46,7 +46,7 @@ export default function NewChat() {
     return () => clearTimeout(timer);
   }, [query, looksLikeNumber, dial, me]);
 
-  const onApp = book?.onApp ?? [];
+  const onApp = useMemo(() => book?.onApp ?? [], [book]);
   const results = useMemo(() => {
     if (!query) return null;
     const needle = query.toLowerCase();
