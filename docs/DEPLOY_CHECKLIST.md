@@ -26,6 +26,7 @@ The final message of the deploy says which lines were checked and which were not
 18. **Turn on MFA** - multi-factor login on every account that can change or deploy anything (GitHub, Cloudflare, database, Firebase/Google, email, app stores) and on the admin sign-in. Use app or key codes, not only SMS.
 19. **Lock down uploads** - never let an uploaded file run as code: check type and size, store uploads away from the app code, serve them as plain files (nosniff), and never execute or render them as pages.
 20. **Least access** - keys and accounts get only the access they need, so a stolen one cannot reach the whole cloud account; rotate keys that may have leaked.
+21. **Watch for AI attack traffic** - (from the "AI pentest tool the FBI is warning about" video: autonomous tools like ARTEX probe many endpoints fast, guess logins, and try the same request with many small changes) rate-limit logins and public functions, keep logs, and review them for bursts of probing: many 401/403/404 from one address, sweeps of many paths, repeated failed logins. A daily read-only log check runs as a scheduled task; the public Agentic Attack Detections rules list what to look for.
 
 ## C. This project's own rules (never skip)
 - Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
