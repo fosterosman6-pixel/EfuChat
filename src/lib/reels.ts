@@ -11,7 +11,7 @@ import type { Post, UserProfile } from './types';
  * Storage. Keep this false until the Worker has the REELS bucket bound (see token-worker/README.md) and
  * the new app build is out.
  */
-export const REELS_ENABLED = false;
+export const REELS_ENABLED = true;
 
 /** The Worker's address, taken from the call-token address in app.json. */
 const WORKER = (((Constants.expoConfig?.extra ?? {}) as { callTokenUrl?: string }).callTokenUrl ?? '').replace(/\/token\/?$/, '');

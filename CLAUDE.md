@@ -28,7 +28,7 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 
 ## Known problems
 - Airtel and TNM collection and payout are not connected (`functions/src/mobileMoney.ts` TODOs); needs merchant accounts.
-- Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) and now use the free R2 bucket `efuchat-reels` through the Worker (`token-worker/`), not Firebase Storage. Worker deployed with the `REELS` binding; `REELS_ENABLED` is still false until the new APK is built and a reel is tried on a real phone (never run on a device). Rules require a reel's video to sit in `reels/{my uid}/` (tests cover it). Group calls, group invite links, message search, group photos and QR scan show "coming soon".
+- Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) and now use the free R2 bucket `efuchat-reels` through the Worker (`token-worker/`), not Firebase Storage. Worker deployed with the `REELS` binding; `REELS_ENABLED` is true in the build of 30 Nov 2026; a reel has never been tried on a real phone yet. Rules require a reel's video to sit in `reels/{my uid}/` (tests cover it). Group calls, group invite links, message search, group photos and QR scan show "coming soon".
 - Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
 
 ## End-to-end encryption (built, not deployed)
