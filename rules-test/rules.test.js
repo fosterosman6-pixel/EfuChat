@@ -39,6 +39,19 @@ beforeEach(async () => {
   });
 });
 
+test('reels: one video, in my own reels folder only', async () => {
+  const base = { kind: 'reel', text: 'hi', status: 'live', featured: false, counts: { likes: 0, comments: 0, reposts: 0, views: 0, tips: 0 } };
+  const post = (uid, media) => addDoc(collection(as(uid), 'posts'), { uid, ...base, media });
+  await assertSucceeds(post(A, [{ path: `reels/${A}/k1x9.mp4`, type: 'video' }]));
+  await assertFails(post(A, [{ path: `reels/${B}/k1x9.mp4`, type: 'video' }]), 'someone else\'s file');
+  await assertFails(post(A, [{ path: `posts/${A}/reel-1.mp4`, type: 'video' }]), 'wrong folder');
+  await assertFails(post(A, [{ path: `reels/${A}/../${B}/x.mp4`, type: 'video' }]), 'path tricks');
+  await assertFails(post(A, [{ path: `reels/${A}/x.html`, type: 'video' }]), 'not a video file');
+  await assertFails(post(A, []), 'no video');
+  await assertFails(post(A, [{ path: `reels/${A}/a.mp4`, type: 'video' }, { path: `reels/${A}/b.mp4`, type: 'video' }]), 'two videos');
+  await assertFails(post(EVE, [{ path: `reels/${EVE}/a.mp4`, type: 'video' }]), 'suspended account');
+});
+
 test('sign-up: own profile with default server fields only', async () => {
   const db = as('newbie', { phone_number: '+265994444444' });
   await assertSucceeds(setDoc(doc(db, 'users', 'newbie'), profile('New Person')));

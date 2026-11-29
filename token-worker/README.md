@@ -11,3 +11,10 @@ Settings on the Worker:
 
 The token layout matches Agora's `RtcTokenBuilder2.buildTokenWithUid` (checked against the
 `agora-token` package).
+
+## Reel videos (free file bucket)
+Reels are stored in the R2 bucket `efuchat-reels`, bound to this Worker as `REELS`. Routes:
+- `PUT /reel/up` (signed-in, `content-type` mp4/mov/3gp/webm, `content-length` up to 100 MB) returns `{ path: "reels/{uid}/{file}" }`.
+- `GET /reel/{uid}/{file}` plays the video (public, supports Range so it can start and seek).
+- `DELETE /reel/{uid}/{file}` removes my own file.
+Local test: `node token-worker/test-reels.mjs` (in-memory bucket, fake Firebase login). The app's `REELS_ENABLED` stays false until the new app build is out.

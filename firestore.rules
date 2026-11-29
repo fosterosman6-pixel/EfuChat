@@ -255,6 +255,8 @@ service cloud.firestore {
         && incoming().kind in ['post', 'reel', 'poll']
         && str(incoming().text, 2000)
         && incoming().media.size() <= 10
+        // a reel has exactly one video, and it must be the one I uploaded to my own reels folder
+        && (incoming().kind != 'reel' || (incoming().media.size() == 1 && incoming().media[0].path.matches('reels/' + me() + '/[A-Za-z0-9_-]+[.](mp4|mov|3gp|webm)')))
         && incoming().status == 'live' && incoming().featured == false
         && !('sponsored' in incoming())
         && incoming().counts == { 'likes': 0, 'comments': 0, 'reposts': 0, 'views': 0, 'tips': 0 };
