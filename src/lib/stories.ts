@@ -14,9 +14,8 @@ import {
   getDoc,
 } from '@react-native-firebase/firestore';
 import { openDirectChat, postMessage } from './chats';
-import type { Chat } from './types';
+import type { Chat , Story, UserProfile } from './types';
 import { db } from './firebase';
-import type { Story, UserProfile } from './types';
 
 export const STORY_BACKGROUNDS = ['#1E3A78', '#A6D41C', '#4D7300', '#0F1B38', '#9A5B00'] as const;
 

@@ -5,9 +5,9 @@ service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
-    function image(maxMb) { return request.resource.contentType.matches('image/.*') && request.resource.size < maxMb * 1024 * 1024; }
-    function video(maxMb) { return request.resource.contentType.matches('video/.*') && request.resource.size < maxMb * 1024 * 1024; }
-    function audio(maxMb) { return request.resource.contentType.matches('audio/.*') && request.resource.size < maxMb * 1024 * 1024; }
+    function image(maxMb) { return request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/gif'] && request.resource.size < maxMb * 1024 * 1024; }
+    function video(maxMb) { return request.resource.contentType in ['video/mp4', 'video/quicktime', 'video/3gpp', 'video/webm'] && request.resource.size < maxMb * 1024 * 1024; }
+    function audio(maxMb) { return request.resource.contentType in ['audio/mp4', 'audio/m4a', 'audio/aac', 'audio/mpeg', 'audio/ogg', 'audio/webm', 'audio/3gpp'] && request.resource.size < maxMb * 1024 * 1024; }
 
     // Profile photos: anyone signed in can see them.
     match /avatars/{uid}/{file} {
@@ -35,14 +35,12 @@ service firebase.storage {
       allow write: if isMe(uid) && image(10);
     }
 
-    // Chat media: only members of that chat. Chat ids are checked against Firestore.
+    // Chat media: members can read. Nothing is uploaded here by the app, because chat media is sealed
+    // on the phone and kept in the database, so writes are closed (plain files must not be added).
     match /chats/{chatId}/{uid}/{file} {
-      function member() {
-        return request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members;
-      }
-      allow read: if signedIn() && member();
-      allow write: if isMe(uid) && member()
-        && (image(15) || video(100) || audio(15) || request.resource.size < 25 * 1024 * 1024);
+      allow read: if signedIn()
+        && request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members;
+      allow write: if false;
     }
 
     match /channels/{channelId}/{file} {

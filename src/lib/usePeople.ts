@@ -10,7 +10,10 @@ export function usePeople(uids: string[]) {
   const key = [...new Set(uids)].sort().join(',');
   useEffect(() => {
     const want = new Set(key ? key.split(',') : []);
-    for (const [uid, off] of subs.current) if (!want.has(uid)) (off(), subs.current.delete(uid));
+    for (const [uid, off] of subs.current) if (!want.has(uid)) {
+      off();
+      subs.current.delete(uid);
+    }
     for (const uid of want) {
       if (subs.current.has(uid)) continue;
       subs.current.set(

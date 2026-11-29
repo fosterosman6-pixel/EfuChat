@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { getAuth } from '@react-native-firebase/auth';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Header, Icon, Row, SectionLabel, T, Tile, ScaledTextInput } from '../components/ui';
 import { findUserByPhone, openDirectChat } from '../lib/chats';

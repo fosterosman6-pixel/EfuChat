@@ -1,7 +1,7 @@
 import { dialog } from '../components/Dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Card, Header, Icon, Row, SectionLabel, T, Tile, Toggle, ScaledTextInput } from '../components/ui';
 import { addGroupMembers, createGroup, subscribeChat, type Person } from '../lib/chats';

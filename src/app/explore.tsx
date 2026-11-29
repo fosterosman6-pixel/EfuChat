@@ -1,7 +1,7 @@
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from '@react-native-firebase/firestore';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { PostCard } from '../components/PostCard';
 import { Avatar, Card, Header, Icon, IconButton, Row, SectionLabel, T, ScaledTextInput } from '../components/ui';
 import { findUserByPhone } from '../lib/chats';

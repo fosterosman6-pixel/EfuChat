@@ -7,7 +7,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   ActivityIndicator,
-  FlatList,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
