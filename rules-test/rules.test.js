@@ -405,3 +405,23 @@ test('end-to-end encryption: plain text refused everywhere, keys and backup are 
   await assertFails(getDoc(doc(as('mod', { role: 'owner' }), 'users', A, 'e2ee', 'backup')));
   await assertFails(setDoc(doc(as(B), 'users', A, 'e2ee', 'backup'), { salt: 'abc', box: 'def', v: 1 }));
 });
+
+test('delete my account: only my own records can be removed', async () => {
+  await assertSucceeds(setDoc(doc(as(A), 'phoneIndex', phone[A]), { uid: A }));
+  await assertSucceeds(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t'], platform: 'android' }));
+  await assertSucceeds(setDoc(doc(as(A), 'users', A, 'e2ee', 'backup'), { salt: 's', box: 'b', v: 1 }));
+  await assertSucceeds(setDoc(doc(as(A), 'users', A, 'private', 'account'), { phone: phone[A], pushTokens: [], settings: {} }));
+  await assertFails(deleteDoc(doc(as(B), 'phoneIndex', phone[A])));
+  await assertFails(deleteDoc(doc(as(B), 'users', A)));
+  await assertFails(deleteDoc(doc(as(B), 'pushTokens', A)));
+  await assertFails(deleteDoc(doc(as(B), 'users', A, 'e2ee', 'backup')));
+  await assertFails(deleteDoc(doc(as(B), 'users', A, 'private', 'account')));
+  await assertSucceeds(deleteDoc(doc(as(A), 'phoneIndex', phone[A])));
+  await assertSucceeds(deleteDoc(doc(as(A), 'pushTokens', A)));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A, 'e2ee', 'backup')));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A, 'private', 'account')));
+  // leaving a group stays possible for anyone in it
+  await assertSucceeds(setDoc(doc(as(A), 'chats', 'gl'), { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], gv: 1, gkeys: { 1: { by: A, keys: {} } }, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(as(B), 'chats', 'gl'), { members: [A] }));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A)));
+});

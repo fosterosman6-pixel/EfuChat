@@ -51,6 +51,8 @@ service cloud.firestore {
         && (!('photoURL' in incoming()) || incoming().photoURL == null
             || (incoming().photoURL is string && incoming().photoURL.size() < 100000));
       allow update: if isMod() && onlyChanges(['status', 'verified']);
+      // Delete my account: the person removes their own profile (the app then removes the login).
+      allow delete: if isMe(uid);
       // Presence heartbeat (online / last seen); only the server time is accepted.
       allow update: if isMe(uid) && onlyChanges(['lastActiveAt']) && incoming().lastActiveAt == request.time;
 
@@ -60,12 +62,14 @@ service cloud.firestore {
         allow create, update: if isMe(uid) && doc == 'backup'
           && incoming().keys().hasOnly(['salt', 'box', 'v', 'updatedAt'])
           && str(incoming().salt, 64) && str(incoming().box, 400);
+        allow delete: if isMe(uid);
       }
       match /private/{doc} {
         allow read: if isMe(uid) || isStaff();
         allow create, update: if isMe(uid) && doc == 'account'
           && incoming().phone == request.auth.token.phone_number
           && (!('wallet' in incoming()) || (resource != null && incoming().wallet == resource.data.wallet));
+        allow delete: if isMe(uid);
       }
       match /followers/{followerUid} {
         allow read: if signedIn();
@@ -93,6 +97,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create, update: if signedIn() && phone == request.auth.token.phone_number && incoming().uid == me();
+      allow delete: if signedIn() && phone == request.auth.token.phone_number;
     }
 
     // This phone's push tokens. Only the owner writes them; only the push server (Admin access) reads them.
@@ -100,6 +105,7 @@ service cloud.firestore {
       allow read: if false;
       allow create, update: if isMe(uid) && incoming().keys().hasOnly(['tokens', 'platform'])
         && incoming().tokens is list && incoming().tokens.size() <= 10;
+      allow delete: if isMe(uid);
     }
 
     // Unique @handles.

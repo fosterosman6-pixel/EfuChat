@@ -283,3 +283,10 @@ export function mediaKeyFor(chatId: string, mediaId: string) {
   return mediaKeys.get(`${chatId}/${mediaId}`);
 }
 export const decryptFile = (data: string, key: string) => core.decryptFile(data, key);
+
+/** Delete my account: forget this phone's key. (The sealed backup is deleted by account.ts.) */
+export async function forgetKey(uid: string) {
+  await SecureStore.deleteItemAsync(skName(uid)).catch(() => {});
+  mySk = null;
+  keyCache.clear();
+}
