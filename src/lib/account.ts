@@ -1,3 +1,4 @@
+import { deleteMyReelFiles } from './reels';
 import { getAuth, signInWithPhoneNumber } from '@react-native-firebase/auth';
 import { collection, deleteDoc, doc, getDocs, limit, query, updateDoc, arrayRemove, where, getDoc } from '@react-native-firebase/firestore';
 import { forgetKey } from './e2ee';
@@ -40,7 +41,8 @@ export async function deleteMyAccount() {
     chats.docs.filter((d) => d.get('type') === 'group').map((d) => updateDoc(d.ref, { members: arrayRemove(uid) }).catch(() => {})),
   );
 
-  // what I published
+  // what I published (reel video files first, while I am still signed in)
+  await deleteMyReelFiles(uid).catch(() => {});
   await Promise.all([deleteAll('posts', 'uid', uid), deleteAll('stories', 'uid', uid), deleteAll('listings', 'sellerUid', uid)]);
 
   // my own small records

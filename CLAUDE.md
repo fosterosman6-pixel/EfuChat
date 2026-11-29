@@ -15,26 +15,27 @@ EfuChat: chat, feed, stories, reels, market and send-money app for Malawi, a pro
 
 ## Harness
 - App: `npm run typecheck`. Server functions: `npm --prefix functions run typecheck`.
-- Security rules (33 tests): `npx firebase-tools emulators:exec --only firestore --project demo-efuchat "npm --prefix rules-test test"` after `npm --prefix rules-test ci`.
+- Security rules (34 tests): `npx firebase-tools emulators:exec --only firestore --project demo-efuchat "npm --prefix rules-test test"` after `npm --prefix rules-test ci`.
 - Lint: `npx eslint src` (config `eslint.config.js`): 0 errors, 41 warnings. The warnings are the new React-compiler rules (state set in effects, refs read in render, `Date.now` in render); they are downgraded to warnings because rewriting them changes how chat, call and other screens behave and there is no device test yet. Fix them screen by screen. Lint can gate on errors.
 
 ## Untested areas (no automated tests)
-Every screen, the offline and push behaviour, calls, and all server functions (only the security rules have tests).
+Every screen, the offline and push behaviour, calls, and all server functions (only the security rules and `token-worker/test-reels.mjs` have tests).
 
 ## Storage rules
+- Reels no longer use Firebase Storage (see Known problems); the rest of `storage.rules` is for avatars, posts, stories and listings, which the app does not upload yet.
 - `storage.rules`: only exact image, video and audio types are accepted (no SVG, no scripts, no other files). Chat storage is read-only for members because chat media is sealed and kept in the database. Rules load in the emulator; they are not deployed (needs Firebase Blaze).
 - `npm audit` shows 11 issues in `@react-native-firebase/*` and `expo`; the only offered fixes are older major versions, so they are not applied. Re-check after the next Expo upgrade.
 
 ## Known problems
 - Airtel and TNM collection and payout are not connected (`functions/src/mobileMoney.ts` TODOs); needs merchant accounts.
-- Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) but off: `REELS_ENABLED` is false until Firebase Blaze and storage are on. Never run on a device or tested. Group calls, group invite links, message search, group photos and QR scan show "coming soon".
+- Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) and now use the free R2 bucket `efuchat-reels` through the Worker (`token-worker/`), not Firebase Storage. Worker deployed with the `REELS` binding; `REELS_ENABLED` is still false until the new APK is built and a reel is tried on a real phone (never run on a device). Rules require a reel's video to sit in `reels/{my uid}/` (tests cover it). Group calls, group invite links, message search, group photos and QR scan show "coming soon".
 - Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
 
 ## End-to-end encryption (built, not deployed)
 - Messages, photos, voice notes, files, locations, contacts, the chat-list preview and the pinned message are sealed on the phone before they reach the database. Core: `src/lib/e2eeCore.ts` (tweetnacl box/secretbox, scrypt for the PIN; tests: `npx -y tsx scripts/test-e2ee.ts`). Phone glue: `src/lib/e2ee.ts` (key in secure storage, public key `users/{uid}.e2eePk`, PIN-sealed backup `users/{uid}/e2ee/backup`). `chats.ts` and `media.ts` encrypt on send and decrypt on read, so screens still see plain `text`/`media`.
 - Money cards and call lines stay readable (the rules check them against server records). Group key per epoch (`gv`, `gkeys`): new epoch when someone is removed; people who leave are not rotated out.
 - Screens: PIN setup/entry (`src/components/EncryptionGate.tsx`), the notice at the top of a chat, the security code (`src/app/security-code.tsx`).
-- Rules reject plain text, plain files, plain previews. Rules tests (33) cover it. E2EE core tests (`npx -y tsx scripts/test-e2ee.ts`) also check key rotation, tampering, long and empty messages and the PIN backup. NOT deployed: deploy rules only together with the new app build; old app versions cannot send once the rules are live. Needs an APK build (new native modules `expo-secure-store`, `expo-crypto`).
+- Rules reject plain text, plain files, plain previews. Rules tests (34) cover it. E2EE core tests (`npx -y tsx scripts/test-e2ee.ts`) also check key rotation, tampering, long and empty messages and the PIN backup. NOT deployed: deploy rules only together with the new app build; old app versions cannot send once the rules are live. Needs an APK build (new native modules `expo-secure-store`, `expo-crypto`).
 - Limits: the PIN backup is protected by a slow key derivation on the phone only (no server-side guess limit), so a short PIN can be guessed offline by someone who gets the backup; chat names, member lists and times are not hidden; no real-phone test yet; calls are not covered.
 
 ## Account deletion, privacy and terms (built, not deployed)

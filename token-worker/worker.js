@@ -370,15 +370,83 @@ async function payStatus(env, origin, uid, id) {
   return { status: 200, body: { id, status: p.status } };
 }
 
+
+// ---------- Reels: video files kept in the R2 bucket bound as env.REELS ----------
+const REEL_MAX_BYTES = 100 * 1024 * 1024;
+const REEL_TYPES = ['video/mp4', 'video/quicktime', 'video/3gpp', 'video/webm'];
+const REEL_KEY = /^reels\/([A-Za-z0-9]{6,64})\/([A-Za-z0-9_-]{1,64}\.(?:mp4|mov|3gp|webm))$/;
+const reelHeaders = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, range', 'access-control-allow-methods': 'GET, PUT, DELETE', 'access-control-expose-headers': 'content-range, accept-ranges, content-length' };
+
+/** Public playback with Range support, so the video can start and seek without a full download. */
+async function reelGet(request, env, key) {
+  if (!env.REELS) return json({ error: 'reels not set up' }, 503);
+  const range = request.headers.get('range');
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  let opts;
+  if (m && (m[1] || m[2])) opts = { range: m[1] === '' ? { suffix: Number(m[2]) } : m[2] === '' ? { offset: Number(m[1]) } : { offset: Number(m[1]), length: Number(m[2]) - Number(m[1]) + 1 } };
+  const head = await env.REELS.head(key);
+  if (!head) return json({ error: 'not found' }, 404);
+  const obj = await env.REELS.get(key, opts);
+  if (!obj) return json({ error: 'not found' }, 404);
+  const size = head.size;
+  const h = new Headers({ ...reelHeaders, 'content-type': head.httpMetadata?.contentType || 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' });
+  if (opts) {
+    const r = obj.range || {};
+    const start = r.offset ?? (r.suffix !== undefined ? Math.max(0, size - r.suffix) : 0);
+    const len = r.length ?? (r.suffix !== undefined ? Math.min(size, r.suffix) : size - start);
+    h.set('content-range', `bytes ${start}-${start + len - 1}/${size}`);
+    h.set('content-length', String(len));
+    return new Response(obj.body, { status: 206, headers: h });
+  }
+  h.set('content-length', String(size));
+  return new Response(obj.body, { status: 200, headers: h });
+}
+
+/** PUT /reel/up uploads for the signed-in person only; DELETE /reel/{uid}/{file} removes their own file. */
+async function reelWrite(request, env, uid, pathname) {
+  if (!env.REELS) return json({ error: 'reels not set up' }, 503);
+  if (request.method === 'PUT' && pathname === '/reel/up') {
+    const type = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!REEL_TYPES.includes(type)) return json({ error: 'only video files are allowed' }, 415);
+    const len = Number(request.headers.get('content-length') || 0);
+    if (!len || len > REEL_MAX_BYTES) return json({ error: 'video must be under 100 MB' }, 413);
+    const ext = type === 'video/quicktime' ? 'mov' : type === 'video/3gpp' ? '3gp' : type === 'video/webm' ? 'webm' : 'mp4';
+    const rnd = crypto.getRandomValues(new Uint8Array(9)).reduce((a, b) => a + b.toString(36).padStart(2, '0'), '');
+    const key = `reels/${uid}/${Date.now().toString(36)}${rnd}.${ext}`;
+    const obj = await env.REELS.put(key, request.body, { httpMetadata: { contentType: type } });
+    if (obj.size > REEL_MAX_BYTES) { await env.REELS.delete(key); return json({ error: 'video must be under 100 MB' }, 413); }
+    return json({ path: key, size: obj.size });
+  }
+  if (request.method === 'DELETE') {
+    const key = pathname.slice(1).replace(/^reel\//, 'reels/');
+    const m = REEL_KEY.exec(key);
+    if (!m || m[1] !== uid) return json({ error: 'not allowed' }, 403);
+    await env.REELS.delete(key);
+    return json({ ok: true });
+  }
+  return json({ error: 'not found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = url.origin;
-    if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'POST' } });
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, range', 'access-control-allow-methods': 'POST, GET, PUT, DELETE' } });
     // OpenID discovery, so Google can check the tokens this Worker signs for itself.
     if (request.method === 'GET' && url.pathname === '/.well-known/openid-configuration')
       return json({ issuer: origin, jwks_uri: `${origin}/jwks`, id_token_signing_alg_values_supported: ['RS256'], response_types_supported: ['id_token'], subject_types_supported: ['public'] });
     if (request.method === 'GET' && url.pathname === '/jwks') return json(await publicJwks(env));
+    const reelPath = /^\/reel\/([A-Za-z0-9]{6,64})\/([A-Za-z0-9_-]{1,64}\.(?:mp4|mov|3gp|webm))$/.exec(url.pathname);
+    if (reelPath && (request.method === 'GET' || request.method === 'HEAD')) return reelGet(request, env, `reels/${reelPath[1]}/${reelPath[2]}`);
+    if ((request.method === 'PUT' && url.pathname === '/reel/up') || (request.method === 'DELETE' && reelPath)) {
+      let ruid;
+      try {
+        ruid = await verifyFirebase((request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), env.FIREBASE_PROJECT_ID);
+      } catch (e) {
+        return json({ error: 'sign in required' }, 401);
+      }
+      return reelWrite(request, env, ruid, url.pathname);
+    }
     if (request.method !== 'POST' || !['/token', '/notify', '/signout-all', '/pay/start', '/pay/status'].includes(url.pathname)) return json({ error: 'not found' }, 404);
     let uid;
     try {
