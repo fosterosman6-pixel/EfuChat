@@ -23,7 +23,7 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 
 ## Known problems
 - Airtel and TNM collection and payout are not connected (`functions/src/mobileMoney.ts` TODOs); needs merchant accounts.
-- Reels, group calls, group invite links, message search, group photos and QR scan show "coming soon".
+- Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) but off: `REELS_ENABLED` is false until Firebase Blaze and storage are on. Never run on a device or tested. Group calls, group invite links, message search, group photos and QR scan show "coming soon".
 - Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
 
 ## Done means

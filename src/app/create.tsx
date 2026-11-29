@@ -4,6 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Icon, IconButton, Row, T, Tile } from '../components/ui';
 import { openEfuLogistix } from '../lib/matola';
+import { REELS_ENABLED } from '../lib/reels';
 import type { IconName } from '../lib/icons';
 import { colors, fonts } from '../lib/theme';
 
@@ -13,14 +14,14 @@ type Big = { icon: IconName; title: string; sub: string; dark?: boolean; tint?: 
 export default function CreateMenu() {
   const insets = useSafeAreaInsets();
   const [matola, setMatola] = useState(false);
-  const go = (path: '/new-story' | '/new-chat' | '/create-post') => {
+  const go = (path: '/new-story' | '/new-chat' | '/create-post' | '/create-reel') => {
     router.back();
     router.push(path);
   };
 
   const tiles: Big[] = [
     { icon: 'edit', title: 'Post', sub: 'Text or poll', dark: true, go: () => go('/create-post') },
-    { icon: 'reels', title: 'Reel', sub: 'Coming soon', tint: true },
+    { icon: 'reels', title: 'Reel', sub: REELS_ENABLED ? 'Short video, up to 60 seconds' : 'Coming soon', tint: true, go: REELS_ENABLED ? () => go('/create-reel') : undefined },
     { icon: 'camera', title: 'Story', sub: 'Gone in 24 hours', go: () => go('/new-story') },
     { icon: 'chat', title: 'Chat', sub: 'Message a contact', go: () => go('/new-chat') },
   ];
