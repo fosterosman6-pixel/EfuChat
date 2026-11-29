@@ -1,0 +1,47 @@
+# Run by hand. Prints the admin web app's public Firebase settings (they are not secrets) and lets
+# Google sign-in work on the extra admin addresses listed in DOMAINS. Used to host the admin on Cloudflare.
+name: Admin config
+
+on:
+  workflow_dispatch:
+    inputs:
+      domains:
+        description: "Extra admin addresses, comma separated"
+        default: "chat-admin.efulogistixtech.com,efuchat-admin.pages.dev"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT: project-72f5d6ed-81b6-4920-86b
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/943586081894/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deploy@project-72f5d6ed-81b6-4920-86b.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Print the web app settings
+        run: |
+          FB="npx --yes firebase-tools@15"
+          APP_ID=$($FB apps:list WEB --project "$PROJECT" --json | node -e 'const r=JSON.parse(require("fs").readFileSync(0)).result||[];const a=r.find(x=>x.displayName==="EfuChat Admin");process.stdout.write(a?a.appId:"")')
+          [ -n "$APP_ID" ] || { echo "::error::No EfuChat Admin web app yet. Run Admin web first."; exit 1; }
+          $FB apps:sdkconfig WEB "$APP_ID" --project "$PROJECT" --json | node -e '
+            const raw = JSON.parse(require("fs").readFileSync(0)).result; const c = raw.sdkConfig ?? raw;
+            console.log("CONFIG " + JSON.stringify({ VITE_FIREBASE_API_KEY: c.apiKey, VITE_FIREBASE_AUTH_DOMAIN: c.authDomain, VITE_FIREBASE_PROJECT_ID: c.projectId, VITE_FIREBASE_APP_ID: c.appId, VITE_FIREBASE_STORAGE_BUCKET: c.storageBucket ?? "", VITE_FIREBASE_MESSAGING_SENDER_ID: c.messagingSenderId ?? "" }));'
+      - name: Allow Google sign-in on the extra addresses
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          API="https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT/config"
+          H=(-H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $PROJECT" -H "Content-Type: application/json")
+          BODY=$(curl -s "${H[@]}" "$API" | DOMAINS="${{ inputs.domains }}" node -e '
+            const c=JSON.parse(require("fs").readFileSync(0)); const d=new Set(c.authorizedDomains||[]);
+            for (const x of process.env.DOMAINS.split(",")) if (x.trim()) d.add(x.trim());
+            process.stdout.write(JSON.stringify({authorizedDomains:[...d]}));')
+          curl -s -X PATCH "${H[@]}" "$API?updateMask=authorizedDomains" -d "$BODY" | node -e 'const c=JSON.parse(require("fs").readFileSync(0)); if(c.error){console.error(JSON.stringify(c.error));process.exit(1)} console.log("Authorized domains:", c.authorizedDomains.join(", "))'
