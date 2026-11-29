@@ -43,13 +43,17 @@ export type Chat = {
   /** people who muted this chat's notifications */
   muted?: Record<string, boolean>;
   createdBy?: string;
-  lastMessage?: { text: string; from: string; at: Ts | null };
+  /** with end-to-end encryption the stored text is empty and "enc" holds the sealed preview; the phone fills text back in */
+  lastMessage?: { text: string; from: string; at: Ts | null; enc?: string; kv?: number };
+  /** groups: current key epoch, and the group key of each epoch wrapped for each member (see e2ee.ts) */
+  gv?: number;
+  gkeys?: Record<string, { by: string; keys: Record<string, string> }>;
   unread?: Record<string, number>;
   /** when each member last read this chat (server time) */
   readAt?: Record<string, Ts>;
   /** when each member last typed; "typing…" shows for a few seconds after */
   typing?: Record<string, Ts | null>;
-  pinned?: { id: string; text: string; from: string } | null;
+  pinned?: { id: string; text: string; from: string; enc?: string; kv?: number } | null;
   updatedAt?: Ts | null;
 };
 
@@ -77,6 +81,10 @@ export type Message = {
   forwarded?: boolean;
   /** photos and voice notes: the file lives in chats/{chatId}/media/{id} */
   media?: MediaRef;
+  /** end-to-end encrypted content (text, reply, place, contact, media details); text above is filled in on the phone */
+  enc?: string;
+  /** group key epoch used for enc */
+  kv?: number;
 };
 
 export type MediaRef = {
@@ -90,6 +98,8 @@ export type MediaRef = {
   name?: string;
   mime?: string;
   size?: number;
+  /** key that opens the encrypted file; only ever inside the encrypted message */
+  key?: string;
 };
 
 export type Story = {

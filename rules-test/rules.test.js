@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 
 let env;
+const E = 'e1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 const A = 'alice', B = 'bob', EVE = 'eve';
 const phone = { [A]: '+265991111111', [B]: '+265882222222', [EVE]: '+265993333333' };
 const as = (uid, extra = {}) => env.authenticatedContext(uid, { phone_number: phone[uid], ...extra }).firestore();
@@ -70,8 +71,8 @@ test('phone index: own number only, no listing', async () => {
 test('chats: members read and send, others cannot', async () => {
   await assertSucceeds(getDoc(doc(as(A), 'chats', 'alice_bob')));
   await assertFails(getDoc(doc(as(EVE), 'chats', 'alice_bob')));
-  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'text', text: 'Moni', createdAt: serverTimestamp() }));
-  await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: B, type: 'text', text: 'pretending', createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
+  await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: B, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
   await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'payment', text: 'fake money', createdAt: serverTimestamp() }));
 });
 
@@ -247,17 +248,17 @@ test('presence: only my own lastActiveAt, only server time', async () => {
 
 test('chats: typing, pin and reactions', async () => {
   await assertSucceeds(updateDoc(doc(as(A), 'chats', 'alice_bob'), { [`typing.${A}`]: serverTimestamp() }));
-  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'alice_bob'), { pinned: { id: 'm1', text: 'hi', from: A } }));
-  const m = await addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'text', text: 'Moni', createdAt: serverTimestamp() });
+  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'alice_bob'), { pinned: { id: 'm1', text: '', enc: E, from: A } }));
+  const m = await addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'text', text: '', enc: E, createdAt: serverTimestamp() });
   await assertSucceeds(updateDoc(doc(as(B), 'chats', 'alice_bob', 'messages', m.id), { [`reactions.${B}`]: '👍' }));
   await assertFails(updateDoc(doc(as(B), 'chats', 'alice_bob', 'messages', m.id), { [`reactions.${A}`]: '😂' }));
   await assertFails(updateDoc(doc(as(B), 'chats', 'alice_bob', 'messages', m.id), { [`reactions.${B}`]: '❤️', text: 'edited' }));
   await assertFails(updateDoc(doc(as(EVE), 'chats', 'alice_bob', 'messages', m.id), { [`reactions.${EVE}`]: '👍' }));
-  await assertSucceeds(addDoc(collection(as(B), 'chats', 'alice_bob', 'messages'), { from: B, type: 'text', text: 'ok', replyTo: { id: m.id, from: A, name: 'Alice', text: 'Moni' }, createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(B), 'chats', 'alice_bob', 'messages'), { from: B, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
 });
 
 test('groups: photo, description, edit permission and mute', async () => {
-  const base = { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], updatedAt: serverTimestamp() };
+  const base = { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], gv: 1, gkeys: { 1: { by: A, keys: {} } }, updatedAt: serverTimestamp() };
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'g9'), base));
   await assertSucceeds(updateDoc(doc(as(A), 'chats', 'g9'), { description: 'Weekend plans', photoURL: 'data:image/jpeg;base64,AAAA' }));
   await assertFails(updateDoc(doc(as(A), 'chats', 'g9'), { description: 'x'.repeat(301) }));
@@ -273,7 +274,7 @@ test('groups: photo, description, edit permission and mute', async () => {
 });
 
 test('groups: creator is the only admin; admins manage, members cannot', async () => {
-  const base = { type: 'group', members: [A, B, EVE], names: {}, unread: {}, groupName: 'Trip', updatedAt: serverTimestamp() };
+  const base = { type: 'group', members: [A, B, EVE], names: {}, unread: {}, groupName: 'Trip', gv: 1, gkeys: { 1: { by: A, keys: {} } }, updatedAt: serverTimestamp() };
   await assertFails(setDoc(doc(as(A), 'chats', 'g0'), { ...base, admins: [A, B] }));
   await assertFails(setDoc(doc(as(A), 'chats', 'g0'), { ...base, admins: [B] }));
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'g1'), { ...base, admins: [A], adminsOnly: false }));
@@ -281,8 +282,8 @@ test('groups: creator is the only admin; admins manage, members cannot', async (
   await assertFails(updateDoc(doc(as(B), 'chats', 'g1'), { admins: [A, B] }));
   await assertFails(updateDoc(doc(as(B), 'chats', 'g1'), { members: [A, B] }));
   await assertSucceeds(updateDoc(doc(as(A), 'chats', 'g1'), { groupName: 'Friday trip', adminsOnly: true }));
-  await assertSucceeds(addDoc(collection(as(A), 'chats', 'g1', 'messages'), { from: A, type: 'text', text: 'Admins only now', createdAt: serverTimestamp() }));
-  await assertFails(addDoc(collection(as(B), 'chats', 'g1', 'messages'), { from: B, type: 'text', text: 'can I?', createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'g1', 'messages'), { from: A, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
+  await assertFails(addDoc(collection(as(B), 'chats', 'g1', 'messages'), { from: B, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(as(EVE), 'chats', 'g1'), { members: [A, B] }));
   await assertSucceeds(updateDoc(doc(as(A), 'chats', 'g1'), { members: [A], admins: [A] }));
 });
@@ -327,28 +328,28 @@ test('push tokens: owner writes, nobody reads', async () => {
 });
 
 test('photos and voice notes: members only, size-limited; profile photo size-limited', async () => {
-  const m = { from: A, kind: 'image', mime: 'image/jpeg', data: 'x'.repeat(1000), createdAt: serverTimestamp() };
+  const m = { from: A, kind: 'image', mime: 'image/jpeg', data: 'x'.repeat(1000), enc: true, createdAt: serverTimestamp() };
   const ref = await addDoc(collection(as(A), 'chats', 'alice_bob', 'media'), m);
   await assertSucceeds(getDoc(doc(as(B), 'chats', 'alice_bob', 'media', ref.id)));
   await assertFails(getDoc(doc(as(EVE), 'chats', 'alice_bob', 'media', ref.id)));
   await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'media'), { ...m, data: 'x'.repeat(700001) }));
   await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'media'), { ...m, from: B }));
   // long voice notes in pieces
-  const v = { from: A, kind: 'voice', mime: 'audio/mp4', data: 'x'.repeat(1000), createdAt: serverTimestamp() };
+  const v = { from: A, kind: 'voice', mime: 'audio/mp4', data: 'x'.repeat(1000), enc: true, createdAt: serverTimestamp() };
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'long-p1'), { ...v, part: 1 }));
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'long'), { ...v, parts: 2 }));
   await assertFails(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'img'), { ...m, parts: 2 }));
   await assertFails(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'big'), { ...v, parts: 41 }));
   // documents, videos and audio
-  const f = { from: A, kind: 'file', mime: 'application/pdf', data: 'x'.repeat(1000), createdAt: serverTimestamp() };
+  const f = { from: A, kind: 'file', mime: 'application/pdf', data: 'x'.repeat(1000), enc: true, createdAt: serverTimestamp() };
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'doc1'), { ...f, parts: 3 }));
   await assertSucceeds(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'vid1'), { ...f, kind: 'video', mime: 'video/mp4' }));
   await assertFails(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'bad1'), { ...f, kind: 'virus' }));
   await assertFails(setDoc(doc(as(A), 'chats', 'alice_bob', 'media', 'bad2'), { ...f, kind: 'image', mime: 'application/pdf' }));
-  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'document', text: '', media: { id: 'doc1', kind: 'file', name: 'a.pdf' }, createdAt: serverTimestamp() }));
-  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'location', text: '', location: { lat: -14.4, lng: 35.2 }, createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'document', text: '', enc: E, media: { id: 'doc1', kind: 'file' }, createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'location', text: '', enc: E, createdAt: serverTimestamp() }));
   await assertFails(addDoc(collection(as(EVE), 'chats', 'alice_bob', 'media'), { ...m, from: EVE }));
-  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'image', text: '', media: { id: ref.id, kind: 'image', w: 10, h: 10 }, createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'image', text: '', enc: E, media: { id: ref.id, kind: 'image' }, createdAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(as(A), 'users', A), { photoURL: 'data:image/jpeg;base64,' + 'x'.repeat(30000) }));
   await assertFails(updateDoc(doc(as(A), 'users', A), { photoURL: 'x'.repeat(150000) }));
 });
@@ -365,4 +366,62 @@ test('market: listing photos owner-only, listings created live by the seller', a
   await assertSucceeds(updateDoc(doc(as(A), 'listings', ref.id), { status: 'paused' }));
   await assertFails(updateDoc(doc(as(B), 'listings', ref.id), { priceMWK: 1 }));
   await assertSucceeds(deleteDoc(doc(as(A), 'listingMedia', ph.id)));
+});
+
+test('end-to-end encryption: plain text refused everywhere, keys and backup are private', async () => {
+  const msgs = collection(as(A), 'chats', 'alice_bob', 'messages');
+  // plain messages and plain extras are refused; sealed ones pass
+  await assertFails(addDoc(msgs, { from: A, type: 'text', text: 'Moni', createdAt: serverTimestamp() }));
+  await assertFails(addDoc(msgs, { from: A, type: 'text', text: 'Moni', enc: E, createdAt: serverTimestamp() }));
+  await assertFails(addDoc(msgs, { from: A, type: 'text', text: '', enc: 'plain words', createdAt: serverTimestamp() }));
+  await assertFails(addDoc(msgs, { from: A, type: 'text', text: '', enc: E, replyTo: { id: 'x', from: B, name: 'Bob', text: 'secret' }, createdAt: serverTimestamp() }));
+  await assertFails(addDoc(msgs, { from: A, type: 'location', text: '', enc: E, location: { lat: -14.4, lng: 35.2 }, createdAt: serverTimestamp() }));
+  await assertFails(addDoc(msgs, { from: A, type: 'image', text: '', enc: E, media: { id: 'x', kind: 'image', thumb: 'data:image/jpeg;base64,AAAA' }, createdAt: serverTimestamp() }));
+  await assertSucceeds(addDoc(msgs, { from: A, type: 'text', text: '', enc: E, createdAt: serverTimestamp() }));
+  // unencrypted files are refused
+  await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'media'), { from: A, kind: 'image', mime: 'image/jpeg', data: 'x', createdAt: serverTimestamp() }));
+  // the chat-list preview and the pinned message cannot hold plain text
+  await assertFails(updateDoc(doc(as(A), 'chats', 'alice_bob'), { lastMessage: { text: 'Moni', from: A, at: serverTimestamp() } }));
+  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'alice_bob'), { lastMessage: { text: '', enc: E, from: A, at: serverTimestamp() } }));
+  await assertFails(updateDoc(doc(as(A), 'chats', 'alice_bob'), { pinned: { id: 'm1', text: 'secret', from: A } }));
+  // delete for everyone clears the sealed text
+  const m = await addDoc(msgs, { from: A, type: 'text', text: '', enc: E, createdAt: serverTimestamp() });
+  const { deleteField } = await import('firebase/firestore');
+  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'alice_bob', 'messages', m.id), { deleted: true, text: '', enc: deleteField() }));
+  // groups must start with keys; only admins change them
+  await assertFails(setDoc(doc(as(A), 'chats', 'gx'), { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], updatedAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(as(A), 'chats', 'gk'), { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], gv: 1, gkeys: { 1: { by: A, keys: { [A]: 'k', [B]: 'k' } } }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as(B), 'chats', 'gk'), { gv: 2, 'gkeys.2': { by: B, keys: { [B]: 'k' } } }));
+  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'gk'), { gv: 2, 'gkeys.2': { by: A, keys: { [A]: 'k' } } }));
+  // public key: own profile, 32 bytes in base64 (44 characters)
+  const pk = 'A'.repeat(43) + '=';
+  await assertSucceeds(updateDoc(doc(as(A), 'users', A), { e2eePk: pk }));
+  await assertFails(updateDoc(doc(as(A), 'users', A), { e2eePk: 'short' }));
+  await assertFails(updateDoc(doc(as(A), 'users', B), { e2eePk: pk }));
+  // PIN backup: only its owner reads or writes it, staff included
+  await assertSucceeds(setDoc(doc(as(A), 'users', A, 'e2ee', 'backup'), { salt: 'abc', box: 'def', v: 1, updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(as(A), 'users', A, 'e2ee', 'backup')));
+  await assertFails(getDoc(doc(as(B), 'users', A, 'e2ee', 'backup')));
+  await assertFails(getDoc(doc(as('mod', { role: 'owner' }), 'users', A, 'e2ee', 'backup')));
+  await assertFails(setDoc(doc(as(B), 'users', A, 'e2ee', 'backup'), { salt: 'abc', box: 'def', v: 1 }));
+});
+
+test('delete my account: only my own records can be removed', async () => {
+  await assertSucceeds(setDoc(doc(as(A), 'phoneIndex', phone[A]), { uid: A }));
+  await assertSucceeds(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t'], platform: 'android' }));
+  await assertSucceeds(setDoc(doc(as(A), 'users', A, 'e2ee', 'backup'), { salt: 's', box: 'b', v: 1 }));
+  await assertSucceeds(setDoc(doc(as(A), 'users', A, 'private', 'account'), { phone: phone[A], pushTokens: [], settings: {} }));
+  await assertFails(deleteDoc(doc(as(B), 'phoneIndex', phone[A])));
+  await assertFails(deleteDoc(doc(as(B), 'users', A)));
+  await assertFails(deleteDoc(doc(as(B), 'pushTokens', A)));
+  await assertFails(deleteDoc(doc(as(B), 'users', A, 'e2ee', 'backup')));
+  await assertFails(deleteDoc(doc(as(B), 'users', A, 'private', 'account')));
+  await assertSucceeds(deleteDoc(doc(as(A), 'phoneIndex', phone[A])));
+  await assertSucceeds(deleteDoc(doc(as(A), 'pushTokens', A)));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A, 'e2ee', 'backup')));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A, 'private', 'account')));
+  // leaving a group stays possible for anyone in it
+  await assertSucceeds(setDoc(doc(as(A), 'chats', 'gl'), { type: 'group', members: [A, B], names: {}, unread: {}, groupName: 'Crew', admins: [A], gv: 1, gkeys: { 1: { by: A, keys: {} } }, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(as(B), 'chats', 'gl'), { members: [A] }));
+  await assertSucceeds(deleteDoc(doc(as(A), 'users', A)));
 });

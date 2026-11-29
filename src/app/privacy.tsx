@@ -135,6 +135,22 @@ export default function Privacy() {
           last
         />
       </Card>
+      <SectionLabel>YOUR DATA</SectionLabel>
+      <Card>
+        <Row
+          left={<Tile name="doc" bg={colors.surface100} fg={colors.navy} />}
+          title="Terms and privacy"
+          subtitle="Read EfuChat's own pages"
+          onPress={() => router.push('/terms')}
+        />
+        <Row
+          left={<Tile name="trash" bg={colors.dangerTint} fg={colors.danger} />}
+          title="Delete my account"
+          subtitle="Removes your profile and login"
+          onPress={() => router.push('/delete-account')}
+          last
+        />
+      </Card>
       <T style={{ padding: 16, fontSize: 12, color: colors.muted }}>
         If you hide your last seen, you won't see other people's either. "People I chat with" means people you already have a chat with.
       </T>

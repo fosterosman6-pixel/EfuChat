@@ -5,6 +5,7 @@ import { FlatList, Image, Pressable, useWindowDimensions, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { VoiceContent } from '../../components/MediaBubble';
 import { Chip, Header, T } from '../../components/ui';
+import { decryptMessages } from '../../lib/e2ee';
 import { db } from '../../lib/firebase';
 import { usePhoto } from '../../lib/media';
 import { colors } from '../../lib/theme';
@@ -21,7 +22,8 @@ export default function ChatMedia() {
   useEffect(() => {
     if (!id) return;
     getDocs(query(collection(db, 'chats', id, 'messages'), orderBy('createdAt', 'desc'), limit(500)))
-      .then((s) => setMsgs(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Message).filter((m) => !m.deleted && m.media)))
+      .then((s) => decryptMessages(id, s.docs.map((d) => ({ id: d.id, ...d.data() }) as Message)))
+      .then((ms) => setMsgs(ms.filter((m) => !m.deleted && m.media)))
       .catch(() => setMsgs([]));
   }, [id]);
 

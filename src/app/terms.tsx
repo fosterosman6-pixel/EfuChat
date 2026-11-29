@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header, Icon, T } from '../components/ui';
 import { colors, fonts } from '../lib/theme';
@@ -17,12 +17,12 @@ const PRIVACY: Section[] = [
   { title: 'Who we are', body: 'EfuChat is a product of EfuLogistix and Technologies, Mangochi, Malawi. In these terms, "we" means EfuLogistix and Technologies.' },
   { title: 'What we collect', body: 'Your phone number, and the name, photo, username, about line and town you add to your profile. The messages, photos, voice notes, videos, documents, locations and contacts you send. Who you call, when, and for how long. A notification token so your phone can ring and show new messages.' },
   { title: 'Your phone contacts', body: 'When you allow it, EfuChat checks which numbers in your phone book use EfuChat so you can find friends. We do not keep a copy of your phone book.' },
-  { title: 'Messages and files', body: 'Your chats are stored on secure cloud servers so they reach every phone you sign in on. Only the people in a chat can open its messages and files. Messages are protected while they travel, but they are not end-to-end encrypted yet.' },
+  { title: 'Messages and files', body: 'Messages, photos, voice notes, videos, documents, locations and contacts in your chats are end-to-end encrypted: they are locked on your phone and only the people in the chat can open them. We cannot read them. The scrambled copies are stored on secure cloud servers so they can reach the people in the chat. You choose a PIN that locks a backup of your key, so you can get your chats back on a new phone. We cannot reset the PIN; if you forget it and lose your phone, old chats cannot be recovered. What is not hidden: who is in a chat, group names and photos, when messages are sent, and call and payment cards. If you report a message, the copy you send us is what we review.' },
   { title: 'Calls', body: 'Voice and video calls travel through a calling service. Calls are never recorded. Missed and answered calls appear in your chat and in your call history.' },
   { title: 'Location', body: 'EfuChat only reads your location when you choose to share it in a chat. It is not tracked in the background.' },
   { title: 'Who can see what', body: 'You choose who can see your last seen, profile photo and read ticks, and who can call you, in Me → Privacy and security. Posts, stories and Market listings are seen by the people you share them with; Market listings are public to all EfuChat users.' },
   { title: 'Money', body: 'When you send money or pay for an order, the payment goes straight from your mobile money account through a licensed payment partner. EfuChat does not hold a balance for you and does not see your mobile money PIN.' },
-  { title: 'How long we keep it', body: 'We keep your account and chats until you delete them. Stories disappear after 24 hours. Deleted messages are removed for everyone. When you ask us to delete your account, your profile and messages are removed within 30 days.' },
+  { title: 'How long we keep it', body: 'We keep your account and chats until you delete them. Stories disappear after 24 hours. Deleted messages are removed for everyone. When you delete your account in the app, your profile, username, posts, stories and key backup are removed at once. If you ask us to do it for you, we do it within 30 days. Messages you sent stay in other people’s chats, locked, and cannot be read without your key. Payment and order records are kept for as long as the law requires.' },
   { title: 'We never sell your data', body: 'We do not sell your information or use your messages for advertising. We only share information when the law requires it, or with the service partners that run EfuChat for us, who must keep it safe.' },
 ];
 
@@ -40,7 +40,7 @@ const TERMS: Section[] = [
 const RIGHTS: Section[] = [
   { title: 'See and correct your data', body: 'Your profile is always visible and editable in Me → Edit profile.' },
   { title: 'Get a copy', body: 'Ask EfuChat support in Me → Help and we will send you a copy of your information.' },
-  { title: 'Delete', body: 'Delete any message for everyone, leave any group, or ask support to delete your whole account.' },
+  { title: 'Delete', body: 'Delete any message for everyone, leave any group, or delete your whole account in Me → Privacy and security → Delete my account. If you cannot open the app, ask us on the website page below.' },
   { title: 'Sign out everywhere', body: 'Use Me → Privacy and security → Sign out of all phones if you lose your phone.' },
   { title: 'Your laws', body: "We follow Malawi's Data Protection Act 2024 and South Africa's Protection of Personal Information Act (POPIA). You can complain to the data protection authority in your country." },
   { title: 'Contact us', body: 'Chat with EfuChat support any time from Me → Help. EfuChat is made by EfuLogistix and Technologies, Mangochi, Malawi.' },
@@ -91,6 +91,18 @@ export default function Terms() {
             <T style={{ color: colors.muted, lineHeight: 22 }}>{s.body}</T>
           </View>
         ))}
+        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, gap: 6 }}>
+          <T style={{ fontFamily: fonts.extrabold, fontSize: 16 }}>Read these on the website</T>
+          {[
+            ['Privacy', 'privacy'],
+            ['Terms of use', 'terms'],
+            ['Delete your account', 'delete-account'],
+          ].map(([label, page]) => (
+            <Pressable key={page} accessibilityRole="link" onPress={() => Linking.openURL(`https://efulogistixtech.com/efuchat/${page}`).catch(() => {})} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <T style={{ color: colors.navy, fontFamily: fonts.bold, textDecorationLine: 'underline' }}>{label}</T>
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
     </View>
   );
