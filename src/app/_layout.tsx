@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { AppLock } from '../components/AppLock';
+import { EncryptionGate } from '../components/EncryptionGate';
 import { subscribeIncoming } from '../lib/calls';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LangProvider } from '../lib/i18n';
@@ -33,6 +34,7 @@ export default function RootLayout() {
             <Presence />
             <IncomingCalls />
             <AppLock />
+            <EncryptionGate />
             <DialogHost />
             <StatusBar style="light" />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface100 } }}>

@@ -1,4 +1,5 @@
 import { dialog } from '../../components/Dialog';
+import { NotReady } from '../../lib/e2ee';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { doc, onSnapshot } from '@react-native-firebase/firestore';
@@ -148,9 +149,9 @@ export default function Conversation() {
     lastTyping.current = 0;
     try {
       await sendMessage(chat, me, body, { replyTo: reply ?? undefined });
-    } catch {
+    } catch (e) {
       setText(body);
-      dialog('Not sent', 'Check your connection and try again.');
+      dialog('Not sent', e instanceof NotReady ? e.message : 'Check your connection and try again.');
     }
   }
 
@@ -427,6 +428,23 @@ export default function Conversation() {
             </View>
           );
         })}
+        {/* flipped list: the last child is the very top of the chat */}
+        <View style={{ transform: [{ scaleY: -1 }] }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Messages are end-to-end encrypted. Tap to learn more."
+            onPress={() =>
+              isGroup || !otherUid
+                ? dialog('Private messages', 'Messages and files in this group are end-to-end encrypted. Only the people in the group can read them, not even EfuChat.')
+                : router.push({ pathname: '/security-code', params: { uid: otherUid, name: title } })
+            }
+            style={{ alignSelf: 'center', maxWidth: 320, marginVertical: 8, padding: 12, borderRadius: 14, backgroundColor: '#FFF7D6' }}
+          >
+            <T style={{ fontSize: 15, lineHeight: 21, color: '#4A3D00', textAlign: 'center' }}>
+              🔒 Messages are end-to-end encrypted. Only {isGroup ? 'people in this group' : `you and ${title.split(' ')[0]}`} can read them. Tap to learn more.
+            </T>
+          </Pressable>
+        </View>
       </ScrollView>
       </View>
 
