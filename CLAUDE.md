@@ -33,6 +33,10 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 - Rules reject plain text, plain files, plain previews. Rules tests (32) cover it. NOT deployed: deploy rules only together with the new app build; old app versions cannot send once the rules are live. Needs an APK build (new native modules `expo-secure-store`, `expo-crypto`).
 - Limits: the PIN backup is protected by a slow key derivation on the phone only (no server-side guess limit), so a short PIN can be guessed offline by someone who gets the backup; chat names, member lists and times are not hidden; no real-phone test yet; calls are not covered.
 
+## Account deletion, privacy and terms (built, not deployed)
+- In the app: Me → Privacy and security → Delete my account (`src/app/delete-account.tsx`, `src/lib/account.ts`). The phone removes the profile, username, phone lookup, posts, stories, listings, key backup, leaves groups and deletes the login (asks for a new SMS code when the sign-in is older than 4 minutes). Messages in other chats stay, locked. Rules allow only the person to delete their own records (rules tests cover it).
+- Public pages live in the EfuLogistix repo, `company-site/efuchat/` (privacy, terms, delete-account), served at efulogistixtech.com/efuchat/privacy, /terms, /delete-account. The in-app Terms screen links to them. Keep the in-app text (`src/app/terms.tsx`) and the web pages in step. Web requests for deletion come by WhatsApp or email (no form).
+
 ## Done means
 0. Run `docs/DEPLOY_CHECKLIST.md` before any deployment.
 1. Typecheck (app and functions) passes and the rules tests pass.
