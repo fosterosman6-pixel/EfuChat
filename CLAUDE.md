@@ -16,7 +16,7 @@ EfuChat: chat, feed, stories, reels, market and send-money app for Malawi, a pro
 ## Harness
 - App: `npm run typecheck`. Server functions: `npm --prefix functions run typecheck`.
 - Security rules (31 tests): `npx firebase-tools emulators:exec --only firestore --project demo-efuchat "npm --prefix rules-test test"` after `npm --prefix rules-test ci`.
-- No lint config yet (`npx expo lint` tries to install one and needs a network host that is blocked here).
+- Lint: `npx eslint src` (config `eslint.config.js`). It reports 53 errors and 21 warnings on the existing code, mostly new React rules (setState in effects, refs during render); not fixed yet, so lint is not a gate.
 
 ## Untested areas (no automated tests)
 Every screen, the offline and push behaviour, calls, and all server functions (only the security rules have tests).
