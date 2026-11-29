@@ -25,6 +25,7 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 - Airtel and TNM collection and payout are not connected (`functions/src/mobileMoney.ts` TODOs); needs merchant accounts.
 - Reels are written (`src/app/reels.tsx`, `create-reel.tsx`, `src/lib/reels.ts`) but off: `REELS_ENABLED` is false until Firebase Blaze and storage are on. Never run on a device or tested. Group calls, group invite links, message search, group photos and QR scan show "coming soon".
 - Matola fare is fixed at MWK 3,500 until EfuLogistix can quote.
+- Back office link (`functions/src/erp.ts`: `erpSummary`, `erpPeople`) is not deployed; needs the `ERP_READ_KEY` secret. The "Messages from EfuLogistix and Technologies" switch (`settings.companyMessages`) is not in the app yet.
 
 ## Done means
 1. Typecheck (app and functions) passes and the rules tests pass.

@@ -496,6 +496,20 @@
       "collectionGroup": "listings",
       "fieldPath": "description",
       "indexes": []
+    },
+    {
+      "collectionGroup": "private",
+      "fieldPath": "settings.companyMessages",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
     }
   ]
 }

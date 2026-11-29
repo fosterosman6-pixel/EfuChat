@@ -64,12 +64,14 @@ Roles are Firebase Auth custom claims, set by an owner with `setStaffRole`:
 | `reportContent`, `decideReport`, `setUserStatus`, `setStaffRole` | callable | Safety and admin |
 | `requestMatola` | callable | Book a matola from a chat |
 | `paymentsWebhook`, `efulogistixWebhook` | HTTPS | Updates from the mobile money networks and EfuLogistix |
+| `erpSummary`, `erpPeople` | HTTPS | Read-only daily totals and a per-person summary (phone, name, dates, Market sales, message opt-in) for the company back office. Need the `X-Erp-Key` header (secret `ERP_READ_KEY`). |
 | `onFollow`, `onLike`, `onComment`, `onVote`, `onPostCreated`… | Firestore triggers | Counts, notifications, hashtags, stats |
 | `autoCompleteOrders`, `expirePaidFeatures`, `cleanStories`, `resetHashtagsToday` | scheduled | Nightly and hourly clean-up |
 
 ## Not connected yet
 
 - **Airtel Money and TNM Mpamba APIs:** `functions/src/mobileMoney.ts` has the two places to fill in once you have merchant accounts. Until then, set `FAKE_PAYMENTS=true` on the emulator and every payment succeeds.
+- **Company back office:** `erpSummary`/`erpPeople` are written but not deployed; set `ERP_READ_KEY` first. The opt-in switch "Messages from EfuLogistix and Technologies" (`settings.companyMessages` in `users/{uid}/private/account`) is not in the app yet, so the opt-in count stays 0.
 - **EfuLogistix:** it needs to read new `deliveries`, and to call `efulogistixWebhook` as drivers move. Matola fares are fixed at MWK 3,500 until EfuLogistix can quote them.
 - **Subscription renewals:** plans end when they run out. Automatic renewal needs the mobile money APIs.
 
