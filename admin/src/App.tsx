@@ -86,6 +86,7 @@ export default function App() {
                 Efu<span style={{ color: 'var(--lime6)' }}>Chat</span> Admin
               </div>
               <div className="muted">For EfuChat staff only</div>
+              <div className="muted" style={{ marginTop: 6 }}>EfuLogistix and Technologies</div>
             </div>
           </div>
           {!user ? (
