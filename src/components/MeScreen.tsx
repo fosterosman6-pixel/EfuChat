@@ -3,17 +3,26 @@ import { dialog } from './Dialog';
 import { useEffect, useState } from 'react';
 import { signOut } from '@react-native-firebase/auth';
 import { router } from 'expo-router';
-import { Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+import { Linking, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WallpaperPicker, WALLPAPERS } from './Wallpaper';
 import { Avatar, Card, Header, Icon, IconButton, Row, SectionLabel, T, Tile, Toggle } from './ui';
 import { auth } from '../lib/firebase';
+import { subscribeMyCalls } from '../lib/calls';
+import { followCounts } from '../lib/follows';
+import { subscribeMyListings, subscribeSavedIds } from '../lib/market';
+import { getShop, openNow, subscribeOrders, type Shop } from '../lib/orders';
+import { subscribeUserPosts } from '../lib/posts';
+import { PhotoViewer } from './PhotoViewer';
 import { useLang } from '../lib/i18n';
 import { usePrefs } from '../lib/prefs';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
 const chev = <Icon name="chev" color={colors.muted} size={18} />;
+const CALLS_SEEN = 'efuchat.callsSeenAt';
 
 export function MeScreen({ tab = false }: { tab?: boolean }) {
   const { profile, user } = useSession();
@@ -26,6 +35,40 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
   }, [profile?.uid]);
   const [wp, setWp] = useState(false);
   const insets = useSafeAreaInsets();
+  const me = profile?.uid ?? '';
+  const [counts, setCounts] = useState({ posts: 0, reels: 0, followers: 0, following: 0 });
+  const [saved, setSaved] = useState(0);
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [onSale, setOnSale] = useState(0);
+  const [newOrders, setNewOrders] = useState(0);
+  const [missed, setMissed] = useState(0);
+  const [photoOpen, setPhotoOpen] = useState(false);
+
+  useEffect(() => {
+    if (!me) return;
+    followCounts(me).then((c) => setCounts((x) => ({ ...x, ...c })), () => {});
+    getShop(me).then(setShop, () => {});
+    const offs = [
+      subscribeUserPosts(me, me, (p) => setCounts((x) => ({ ...x, posts: p.filter((q) => q.kind !== 'reel').length, reels: p.filter((q) => q.kind === 'reel').length }))),
+      subscribeSavedIds(me, (ids) => setSaved(ids.size)),
+      subscribeOrders(me, 'seller', (o) => setNewOrders((o ?? []).filter((x) => x.status === 'new').length)),
+      subscribeMyCalls(me, (calls) => {
+        AsyncStorage.getItem(CALLS_SEEN).then((v) => {
+          const since = Number(v ?? 0);
+          setMissed(calls.filter((c) => c.to === me && c.status === 'missed' && (c.createdAt?.toDate().getTime() ?? 0) > since).length);
+        }, () => {});
+      }),
+    ];
+    return () => offs.forEach((off) => off());
+  }, [me]);
+  useEffect(() => (me ? subscribeMyListings(me, (l) => setOnSale(l.filter((x) => x.status === 'live').length)) : undefined), [me]);
+  const open = openNow(shop);
+
+  function openCalls() {
+    AsyncStorage.setItem(CALLS_SEEN, String(Date.now())).catch(() => {});
+    setMissed(0);
+    router.push('/calls');
+  }
 
   function confirmSignOut() {
     dialog('Sign out?', 'You can sign in again with your phone number.', [
@@ -45,27 +88,63 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
   return (
     <View style={{ flex: 1 }}>
       <Header>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
-          <Avatar name={profile?.name ?? 'Me'} size={60} rounded={18} uri={profile?.photoURL} />
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 24, padding: 2 }}>
+            <Avatar name={profile?.name ?? 'Me'} size={74} rounded={20} uri={profile?.photoURL} />
+          </Pressable>
           <View style={{ flex: 1 }}>
-            <T style={{ color: '#FFFFFF', fontSize: 20, fontFamily: fonts.extrabold }} numberOfLines={1}>
+            <T style={{ color: '#FFFFFF', fontSize: 23, fontFamily: fonts.extrabold }} numberOfLines={1}>
               {profile?.name}
             </T>
-            <T style={{ color: colors.soft, fontSize: 13 }} numberOfLines={1}>
-              {user?.phoneNumber} · {profile?.about}
+            <T style={{ color: colors.soft, fontSize: 15 }} numberOfLines={1}>
+              {[user?.phoneNumber, profile?.about].filter(Boolean).join(' · ')}
             </T>
+            {!!profile?.town && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                <Icon name="pin" color={colors.lime} size={15} />
+                <T style={{ color: colors.lime, fontSize: 15, fontFamily: fonts.bold }}>{profile.town}</T>
+              </View>
+            )}
           </View>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 16 }}>
+          {([['Posts', counts.posts], ['Reels', counts.reels], ['Followers', counts.followers], ['Following', counts.following]] as [string, number][]).map(([k, n]) => (
+            <View key={k} style={{ alignItems: 'center' }}>
+              <T style={{ color: '#FFFFFF', fontSize: 21, fontFamily: fonts.extrabold }}>{n.toLocaleString('en-US')}</T>
+              <T style={{ color: colors.soft, fontSize: 13 }}>{k}</T>
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Pressable accessibilityRole="button" onPress={() => me && router.push({ pathname: '/profile/[uid]', params: { uid: me } })} style={{ flex: 1, minHeight: 52, borderRadius: 14, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+            <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 16 }}>View my profile</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scan', params: { tab: 'mine' } })} style={{ flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 2, borderColor: colors.lime, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="qr" color="#FFFFFF" size={18} />
+            <T style={{ fontFamily: fonts.extrabold, color: '#FFFFFF', fontSize: 16 }}>My QR code</T>
+          </Pressable>
         </View>
       </Header>
 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 12, paddingTop: 14 }}>
+          <Quick icon="wallet" title="Wallet" sub="Send money · history" onPress={() => router.push('/wallet')} />
+          <Quick
+            icon="store"
+            title="My shop"
+            badge={newOrders ? `${newOrders} new` : undefined}
+            sub={`${open === null ? '' : open ? 'Open now · ' : 'Closed now · '}${onSale} on sale`}
+            onPress={() => router.push('/my-shop')}
+          />
+          <Quick icon="bookmark" title="Saved" sub={saved === 1 ? '1 item' : `${saved} items`} onPress={() => router.push('/saved')} />
+          <Quick icon="phone" title="Calls" badge={missed ? String(missed) : undefined} sub={missed ? `${missed} missed ${missed === 1 ? 'call' : 'calls'}` : 'Voice and video calls'} onPress={openCalls} />
+        </View>
+
         <SectionLabel>YOU</SectionLabel>
         <Card>
-          <Row left={<Tile name="person" bg={colors.lime100} fg={colors.navy} />} title="Edit profile" subtitle="Name, username, about and town" onPress={() => router.push('/edit-profile')} />
-          <Row left={<Tile name="wallet" bg={colors.lime100} fg={colors.navy} />} title="Wallet" subtitle="Send money, history, your mobile money number" right={chev} onPress={() => router.push('/wallet')} />
-          <Row left={<Tile name="store" bg={colors.lime100} fg={colors.navy} />} title="My shop and orders" subtitle="Your items, orders received and placed" right={chev} onPress={() => router.push('/my-shop')} />
-          <Row left={<Tile name="phone" bg={colors.lime100} fg={colors.navy} />} title="Calls" subtitle="Voice calls and missed calls" onPress={() => router.push('/calls')} last />
+          <Row left={<Tile name="person" bg={colors.lime100} fg={colors.navy} />} title="Edit profile" subtitle="Photo, name, username, about and town" right={chev} onPress={() => router.push('/edit-profile')} />
+          <Row left={<Tile name="lock" bg={colors.lime100} fg={colors.navy} />} title="Privacy and security" subtitle="Last seen, read ticks, calls, app lock, encryption PIN" right={chev} onPress={() => router.push('/privacy')} last />
         </Card>
 
         <SectionLabel>APP</SectionLabel>
@@ -107,17 +186,43 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
                   { text: 'Close', style: 'cancel' },
                 ]);
             }}
+            last
           />
-          <Row left={<Tile name="lock" bg={colors.surface100} fg={colors.navy} />} title="Privacy and security" subtitle="Last seen, read ticks, calls, app lock" onPress={() => router.push('/privacy')} />
-          <Row left={<Tile name="help" bg={colors.surface100} fg={colors.navy} />} title="Help" subtitle="Questions and support" onPress={() => router.push('/help')} last />
+        </Card>
+
+        <SectionLabel>SUPPORT</SectionLabel>
+        <Card>
+          <Row left={<Tile name="help" bg={colors.surface100} fg={colors.navy} />} title="Help" subtitle="Questions and support" right={chev} onPress={() => router.push('/help')} />
+          <Row left={<Tile name="doc" bg={colors.surface100} fg={colors.navy} />} title="Terms and privacy" subtitle="Your rights and how we use data" right={chev} onPress={() => router.push('/terms')} />
+          <Row
+            left={<Tile name="share" bg={colors.surface100} fg={colors.navy} />}
+            title="Invite friends"
+            subtitle="Share EfuChat with people you know"
+            right={chev}
+            onPress={() => Share.share({ message: `Join me on EfuChat: chat, market and send money in Malawi. https://efulogistixtech.com/efuchat` }).catch(() => {})}
+            last
+          />
         </Card>
 
         <View style={{ height: 12 }} />
         <Card>
           <Row left={<Tile name="logout" bg={colors.dangerTint} fg={colors.danger} />} title="Sign out" danger onPress={confirmSignOut} last />
         </Card>
+        <T style={{ textAlign: 'center', color: colors.muted, fontSize: 14, marginTop: 14 }}>
+          {`EfuChat · version ${Constants.expoConfig?.version ?? ''} (${(process.env.EXPO_PUBLIC_BUILD ?? 'dev').slice(0, 7)})`}
+        </T>
       </ScrollView>
       <WallpaperPicker visible={wp} onClose={() => setWp(false)} />
+      <PhotoViewer
+        uri={profile?.photoURL}
+        name={profile?.name ?? ''}
+        visible={photoOpen}
+        onClose={() => setPhotoOpen(false)}
+        onChange={() => {
+          setPhotoOpen(false);
+          router.push('/edit-profile');
+        }}
+      />
       <Modal visible={tsOpen} transparent animationType="slide" onRequestClose={() => setTsOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.45)' }} onPress={() => setTsOpen(false)} accessibilityLabel="Close" />
         <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 16 }}>
@@ -147,5 +252,29 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         </View>
       </Modal>
     </View>
+  );
+}
+
+function Quick({ icon, title, sub, badge, onPress }: { icon: 'wallet' | 'store' | 'bookmark' | 'phone'; title: string; sub: string; badge?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${badge ? `${badge}. ` : ''}${sub}`}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: '48.5%', flexGrow: 1, backgroundColor: pressed ? colors.lime100 : '#FFFFFF', borderRadius: 18, padding: 14, gap: 6 })}
+    >
+      <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: colors.lime100, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} color={colors.navy} size={22} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <T style={{ fontFamily: fonts.extrabold, fontSize: 17 }}>{title}</T>
+        {!!badge && (
+          <View style={{ paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.danger }}>
+            <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
+          </View>
+        )}
+      </View>
+      <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={2}>{sub}</T>
+    </Pressable>
   );
 }

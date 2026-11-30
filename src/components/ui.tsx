@@ -197,7 +197,7 @@ export function Row({
       <View style={{ flex: 1, minWidth: 0 }}>
         <T style={{ fontFamily: fonts.bold, color: danger ? colors.danger : colors.ink }}>{title}</T>
         {subtitle ? (
-          <T style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>
+          <T style={{ fontSize: 14, color: colors.muted, lineHeight: 19 }} numberOfLines={2}>
             {subtitle}
           </T>
         ) : null}
