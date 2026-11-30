@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
 import { useLang, StringKey } from '../lib/i18n';
 import { colors, fonts } from '../lib/theme';
-import { Avatar, Icon } from './ui';
+import { Icon } from './ui';
 import { useEffect, useState } from 'react';
 import { subscribeChats } from '../lib/chats';
 import { useSession } from '../lib/session';
@@ -21,7 +21,7 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
-  const { user, profile } = useSession();
+  const { user } = useSession();
   const [unread, setUnread] = useState(0);
   useEffect(() => (user ? subscribeChats(user.uid, (cs) => setUnread(cs.reduce((n, c) => n + ((c.unread?.[user.uid] ?? 0) > 0 ? 1 : 0), 0))) : undefined), [user]);
   const dark = false;
@@ -60,20 +60,14 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               style={styles.slot}
             >
               <View>
-                {route.name === 'me' && profile?.photoURL ? (
-                  <View style={{ borderRadius: 11, borderWidth: 2, borderColor: col }}>
-                    <Avatar name={profile?.name ?? 'Me'} uri={profile.photoURL} size={28} rounded={9} />
-                  </View>
-                ) : (
-                  <Icon name={tab.icon} color={col} size={32} />
-                )}
+                <Icon name={tab.icon} color={col} size={34} />
                 {route.name === 'chats' && unread > 0 && (
                   <View style={{ position: 'absolute', top: -8, right: -16, minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{unread > 99 ? '99+' : unread}</Text>
                   </View>
                 )}
               </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 15, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : t(tab.label)}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 16, fontFamily: focused ? fonts.extrabold : fonts.regular }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
             </Pressable>
           );
         })}
