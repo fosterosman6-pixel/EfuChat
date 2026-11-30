@@ -9,6 +9,7 @@
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import { cancelIncomingRing } from '../../modules/efuchat-call-service/src';
 
 export const CALL_TASK = 'efuchat-incoming-call';
 const CATEGORY = 'incoming_call';
@@ -67,6 +68,7 @@ export async function showIncomingCall(p: CallPush) {
 }
 
 export function stopRinging(callId: string) {
+  cancelIncomingRing(callId);
   return Notifications.dismissNotificationAsync(callNotificationId(callId)).catch(() => {});
 }
 

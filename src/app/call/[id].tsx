@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, T } from '../../components/ui';
 import { RtcSurfaceView } from 'react-native-agora';
 import { WallpaperFill } from '../../components/Wallpaper';
+import { callOverLockScreen, cancelIncomingRing } from '../../../modules/efuchat-call-service/src';
 import { directChatId } from '../../lib/chats';
 import { useSession } from '../../lib/session';
 import { callClock, useCallSession } from '../../lib/callSession';
@@ -16,7 +17,7 @@ import { colors, fonts } from '../../lib/theme';
 const ENDED: Record<string, string> = { declined: 'Call declined', missed: 'No answer', cancelled: 'Call cancelled', ended: 'Call ended' };
 
 export default function CallScreen() {
-  const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
+  const { id, answer, decline } = useLocalSearchParams<{ id: string; answer?: string; decline?: string }>();
   const insets = useSafeAreaInsets();
   const s = useCallSession();
   const { profile } = useSession();
@@ -26,8 +27,21 @@ export default function CallScreen() {
 
   // This screen only shows the call; the call itself carries on when you go back or leave the app.
   useEffect(() => {
-    if (id) s.open(id, answer === '1');
+    if (!id) return;
+    cancelIncomingRing(id);
+    s.open(id, answer === '1');
   }, [id, answer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Decline tapped on the ringing notification: decline as soon as the call has loaded.
+  const declined = useRef(false);
+  useEffect(() => {
+    if (decline !== '1' || declined.current || s.call?.id !== id || s.call?.status !== 'ringing') return;
+    declined.current = true;
+    s.hangUp();
+  }, [decline, id, s.call?.id, s.call?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened over the lock screen from the ringing notification: stop showing over it when the screen closes.
+  useEffect(() => () => callOverLockScreen(false), []);
 
   // Ringing pulse around the photo.
   const reduceMotion = useReduceMotion();

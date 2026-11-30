@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { db } from './firebase';
+import { ringStatus } from '../../modules/efuchat-call-service/src';
 
 /**
  * Push notifications. The phone registers its FCM token in pushTokens/{uid}; after sending a
@@ -59,20 +60,25 @@ export async function registerForPush(uid: string) {
   if (!granted) return null;
   const { data: token } = await Notifications.getDevicePushTokenAsync();
   if (typeof token !== 'string' || !token) return null;
-  await setDoc(doc(db, 'pushTokens', uid), { tokens: arrayUnion(token), platform: Platform.OS }, { merge: true });
+  // callRing: this app version rings calls itself (full screen, lock screen), so the Worker sends calls as data pushes.
+  await setDoc(doc(db, 'pushTokens', uid), { tokens: arrayUnion(token), platform: Platform.OS, callRing: Platform.OS === 'android' }, { merge: true });
   return token;
 }
 
 /** For the Me screen: is this phone set up to ring? Returns a plain reason when it is not. */
-export async function pushStatus(uid: string): Promise<{ ok: boolean; reason?: string }> {
+export async function pushStatus(uid: string): Promise<{ ok: boolean; reason?: string; fix?: 'settings' | 'fullScreen' | 'battery' }> {
   try {
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted) {
       const asked = perm.canAskAgain ? await Notifications.requestPermissionsAsync() : perm;
-      if (!asked.granted) return { ok: false, reason: 'Notifications are switched off for EfuChat in your phone settings.' };
+      if (!asked.granted) return { ok: false, reason: 'Notifications are switched off for EfuChat in your phone settings.', fix: 'settings' };
     }
     const token = await registerForPush(uid);
-    return token ? { ok: true } : { ok: false, reason: 'This phone did not give a notification token.' };
+    if (!token) return { ok: false, reason: 'This phone did not give a notification token.' };
+    const ring = ringStatus();
+    if (!ring.fullScreen) return { ok: false, reason: 'Calls cannot fill the screen when the phone is locked. Allow "full-screen notifications" for EfuChat.', fix: 'fullScreen' };
+    if (!ring.battery) return { ok: false, reason: 'Battery saving can stop calls ringing when EfuChat is closed. Allow EfuChat to run in the background (no battery limits).', fix: 'battery' };
+    return { ok: true };
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : String(e) };
   }

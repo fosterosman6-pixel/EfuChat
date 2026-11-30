@@ -161,10 +161,13 @@ async function fsGet(env, token, path) {
   return fsFields((await r.json()).fields || {});
 }
 
-async function sendPush(env, token, to, msg) {
+/** `msg` may be a function of the person's pushTokens doc, to send a different push to newer app builds. */
+async function sendPush(env, token, to, msgOrFn) {
   const doc = await fsGet(env, token, `pushTokens/${to}`);
   const tokens = Array.isArray(doc?.tokens) ? doc.tokens.slice(-5) : [];
-  console.log('push', to, 'tokens', tokens.length);
+  const msg = typeof msgOrFn === 'function' ? msgOrFn(doc || {}) : msgOrFn;
+  const dead = [];
+  let ok = 0;
   await Promise.all(
     tokens.map((t) =>
       fetch(`https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`, {
@@ -173,12 +176,29 @@ async function sendPush(env, token, to, msg) {
         body: JSON.stringify({ message: { ...msg, token: t } }),
       })
         .then(async (r) => {
-          if (!r.ok) console.error('fcm', r.status, (await r.text()).slice(0, 300));
+          if (r.ok) return void ok++;
+          const text = (await r.text()).slice(0, 300);
+          // The app was uninstalled or reinstalled on that phone: this token will never work again.
+          if (r.status === 404 || /UNREGISTERED|NotRegistered/.test(text)) dead.push(t);
+          else console.error('fcm', r.status, text);
         })
         .catch((e) => console.error('fcm fetch', String(e))),
     ),
   );
-  return tokens.length;
+  if (dead.length) await removeTokens(env, token, to, dead).catch((e) => console.error('token cleanup', String(e)));
+  console.log('push', to, 'tokens', tokens.length, 'delivered', ok, 'removed', dead.length);
+  return ok;
+}
+
+/** Takes dead tokens out of pushTokens/{uid} without touching tokens added meanwhile. */
+async function removeTokens(env, token, uid, dead) {
+  const name = `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/pushTokens/${uid}`;
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:commit`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ writes: [{ transform: { document: name, fieldTransforms: [{ fieldPath: 'tokens', removeAllFromArray: { values: dead.map((t) => ({ stringValue: t })) } }] } }] }),
+  });
+  if (!r.ok) throw new Error(`firestore ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 
 const first = (n) => String(n || 'Someone').split(' ')[0];
@@ -230,15 +250,22 @@ async function notify(env, origin, uid, kind, id) {
     // app is minimized or swiped away (no app code has to be running). The data still lets a
     // running app open the call screen straight away.
     const video = call.kind === 'video';
-    const sent = await sendPush(env, token, call.to, {
-      notification: { title: String(call.fromName || 'EfuChat'), body: video ? '📹 Incoming video call' : '📞 Incoming voice call' },
-      data: { kind: 'call', callId: id, fromName: String(call.fromName || 'EfuChat'), callKind: video ? 'video' : 'voice' },
-      android: {
-        priority: 'HIGH',
-        ttl: '45s',
-        notification: { channel_id: 'calls', tag: `call-${id}`, sound: 'efuchat_ring', notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', sticky: true, icon: 'notification_icon', color: '#0A2253' },
-      },
-    });
+    const fromName = String(call.fromName || 'EfuChat');
+    const data = { kind: 'call', callId: id, fromName, callKind: video ? 'video' : 'voice' };
+    const sent = await sendPush(env, token, call.to, (d) =>
+      d.callRing === true
+        ? // Newer app: a data push; the phone itself shows a ringing, full-screen call (lock screen, app closed).
+          { data: { ...data, kind: 'call_ring' }, android: { priority: 'HIGH', ttl: '45s' } }
+        : {
+            notification: { title: fromName, body: video ? '📹 Incoming video call' : '📞 Incoming voice call' },
+            data,
+            android: {
+              priority: 'HIGH',
+              ttl: '45s',
+              notification: { channel_id: 'calls', tag: `call-${id}`, sound: 'efuchat_ring', notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC', sticky: true, icon: 'notification_icon', color: '#0A2253' },
+            },
+          },
+    );
     return { status: 200, body: { sent } };
   }
   if (kind === 'call_end') {
@@ -247,11 +274,18 @@ async function notify(env, origin, uid, kind, id) {
     if (call.status === 'ringing') return { status: 200, body: { sent: 0 } };
     // Replace the ringing notification (same tag) with a quiet "missed call" when nobody answered.
     const missed = call.status === 'missed' || call.status === 'cancelled';
-    const sent = await sendPush(env, token, call.to, {
-      ...(missed ? { notification: { title: String(call.fromName || 'EfuChat'), body: call.kind === 'video' ? 'Missed video call' : 'Missed voice call' } } : {}),
-      data: { kind: 'call_end', callId: id },
-      android: { priority: 'HIGH', ttl: '60s', ...(missed ? { notification: { channel_id: 'messages', tag: `call-${id}`, icon: 'notification_icon', color: '#0A2253' } } : {}) },
-    });
+    const title = String(call.fromName || 'EfuChat');
+    const body = call.kind === 'video' ? 'Missed video call' : 'Missed voice call';
+    const sent = await sendPush(env, token, call.to, (d) =>
+      d.callRing === true
+        ? // Newer app: a data push stops its own ringing and shows the missed call itself.
+          { data: { kind: 'call_end', callId: id, ...(missed ? { missed: '1', fromName: title, body } : {}) }, android: { priority: 'HIGH', ttl: '60s' } }
+        : {
+            ...(missed ? { notification: { title, body } } : {}),
+            data: { kind: 'call_end', callId: id },
+            android: { priority: 'HIGH', ttl: '60s', ...(missed ? { notification: { channel_id: 'messages', tag: `call-${id}`, icon: 'notification_icon', color: '#0A2253' } } : {}) },
+          },
+    );
     return { status: 200, body: { sent } };
   }
   return { status: 400, body: { error: 'bad kind' } };

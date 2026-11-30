@@ -545,3 +545,10 @@ test('photo and video stories: own picture or own video file only', async () => 
   await assertFails(deleteDoc(doc(as(B), 'storyMedia', pic.id)), 'deleting someone else\'s picture');
   await assertSucceeds(deleteDoc(doc(as(A), 'storyMedia', pic.id)));
 });
+
+test('push tokens: own doc, optional callRing flag must be true/false', async () => {
+  await assertSucceeds(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t1'], platform: 'android', callRing: true }));
+  await assertFails(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t1'], platform: 'android', callRing: 'yes' }), 'flag not a boolean');
+  await assertFails(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t1'], platform: 'android', other: 1 }), 'unknown field');
+  await assertFails(setDoc(doc(as(B), 'pushTokens', A), { tokens: ['t1'], platform: 'android', callRing: true }), 'someone else');
+});

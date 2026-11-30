@@ -1,3 +1,4 @@
+import { openBatterySettings, openFullScreenSettings } from '../../modules/efuchat-call-service/src';
 import { pushStatus , unregisterPush } from '../lib/push';
 import { dialog } from './Dialog';
 import { useEffect, useState } from 'react';
@@ -29,7 +30,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
   const { lang, setLang } = useLang();
   const { dataSaver, setDataSaver, wallpaperFor, textSize, setTextSize } = usePrefs();
   const [tsOpen, setTsOpen] = useState(false);
-  const [push, setPush] = useState<{ ok: boolean; reason?: string } | null>(null);
+  const [push, setPush] = useState<{ ok: boolean; reason?: string; fix?: 'settings' | 'fullScreen' | 'battery' } | null>(null);
   useEffect(() => {
     if (profile?.uid) pushStatus(profile.uid).then(setPush);
   }, [profile?.uid]);
@@ -185,8 +186,11 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
               setPush(r);
               if (r.ok) dialog('Notifications are on', 'Calls will ring and messages will pop up on this phone.');
               else
-                dialog('Notifications are not working', r.reason ?? 'Try again.', [
-                  { text: 'Open phone settings', onPress: () => Linking.openSettings() },
+                dialog('Calls may not ring', r.reason ?? 'Try again.', [
+                  {
+                    text: r.fix === 'fullScreen' ? 'Allow full screen' : r.fix === 'battery' ? 'Allow in background' : 'Open phone settings',
+                    onPress: () => (r.fix === 'fullScreen' ? openFullScreenSettings() : r.fix === 'battery' ? openBatterySettings() : Linking.openSettings()),
+                  },
                   { text: 'Close', style: 'cancel' },
                 ]);
             }}

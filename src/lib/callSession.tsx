@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Vibration } from 'react-native';
+import { AppState, Linking, Vibration } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { startCallService, stopCallService } from '../../modules/efuchat-call-service/src';
+import { cancelIncomingRing, startCallService, stopCallService } from '../../modules/efuchat-call-service/src';
 import { dialog } from '../components/Dialog';
 import { AGORA_APP_ID, cameraPermission, flipCamera, joinVoice, micPermission, setBlur, setCamera, setMuted, setSpeaker, setTouchUp, setVideoOn, startPreview, stopPreview } from './agora';
 import { stopRinging } from './callRinger';
@@ -122,6 +122,12 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
       notify('call_end', call.id);
     }
   }, [call?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The phone's own ringing notification: not needed while EfuChat is open (it rings itself), and never after the ring.
+  useEffect(() => {
+    if (!call || outgoing) return;
+    if (status !== 'ringing' || AppState.currentState === 'active') cancelIncomingRing(call.id);
+  }, [call?.id, status, outgoing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sounds: the person being called hears the ringtone; the caller hears the ringing tone. They keep playing in the background.
   const ringtone = useAudioPlayer(require('../../assets/sounds/efuchat_ring.wav'));

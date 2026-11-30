@@ -92,3 +92,10 @@ Item 28 answers: same users and data as before, no new writes or rules. Empty st
 - Rules: stories now have a fixed field list and the photo/video fields are checked (own video path only); `storyMedia` like `listingMedia`. Test "photo and video stories" (38 tests pass). Old app builds still post text stories (same fields).
 - Known gap: when a story expires after 24 h its picture/video file is not removed (only on Delete). Story videos share the Worker's 50-videos-per-person cap with reels, so old story videos count against it until a cleanup job removes them. The app shows the Worker's cap message.
 - Rollback for the rules: `git checkout d34b3ad -- firestore.rules` and run "Deploy database".
+
+## Calls ring with the app closed and the screen locked (30 Nov 2026)
+- Found in the Worker log: every call push went to all saved tokens of the person and 3 of 4 came back "NotRegistered" (old installs). The Worker now removes dead tokens (`removeTokens`, Firestore commit with removeAllFromArray) and counts only delivered pushes. Worker logs (observability) were switched on.
+- New app builds save `callRing: true` in `pushTokens/{uid}`. For them the Worker sends calls as data pushes (`kind: call_ring`, and `call_end` with `missed`), and the phone rings itself: `EfuMessagingService` (extends expo's messaging service, priority 10) shows `IncomingCall`: a CallStyle notification with a full-screen intent, Answer/Decline, ringtone looping (FLAG_INSISTENT) and a 45 s timeout; a missed call is shown natively. Older builds keep the plain notification. Test: `node token-worker/test-push.mjs`.
+- Answer/Decline open `efuchat://call/{id}?answer=1|decline=1`. The call screen may show over the lock screen only when opened from that notification (`overLockScreen`), and stops when it closes.
+- Me → Notifications and ringing also checks the Android 14 full-screen permission and battery limits and opens the right settings page.
+- Rollback: rules `git checkout cd9ec25 -- firestore.rules` + "Deploy database"; Worker: roll back to the previous version in Cloudflare (Workers → efuchat-agora-token → Deployments).
