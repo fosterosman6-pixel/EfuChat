@@ -204,6 +204,10 @@ test('orders: buyer places, seller accepts and delivers, strangers cannot', asyn
   await assertFails(updateDoc(doc(as(A), 'orders', 'ord1'), { status: 'cancelled', updatedAt: serverTimestamp() }));
   await assertSucceeds(setDoc(doc(as(B), 'shops', B), { name: 'Bob Phones', town: 'Mangochi', about: '', delivery: true, updatedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(as(A), 'shops', B), { name: 'x', town: '', about: '', delivery: true }));
+  const hours = ['08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', '09:00-14:00', ''];
+  await assertSucceeds(setDoc(doc(as(B), 'shops', B), { name: 'Bob Phones', town: 'Mangochi', about: '', delivery: true, hours, brk: '12:00-13:00', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(as(B), 'shops', B), { name: 'Bob Phones', town: 'Mangochi', about: '', delivery: true, hours: hours.slice(0, 6) }));
+  await assertFails(setDoc(doc(as(B), 'shops', B), { name: 'Bob Phones', town: 'Mangochi', about: '', delivery: true, hours: [...hours.slice(0, 6), '<script>'] }));
 });
 
 test('listings: sellers can mark sold but cannot boost themselves', async () => {

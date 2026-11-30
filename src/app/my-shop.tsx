@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { FlatList, Image, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Header, Icon, IconButton, T } from '../components/ui';
-import { mwk, subscribeMyListings, type Listing } from '../lib/market';
-import { getShop, ORDER_STATUS, subscribeOrders, type Order, type Shop, orderQty, orderTotal } from '../lib/orders';
+import { mwk, priceNow, subscribeMyListings, type Listing } from '../lib/market';
+import { getShop, openNow, ORDER_STATUS, subscribeOrders, type Order, type Shop, orderQty, orderTotal } from '../lib/orders';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -50,7 +50,7 @@ export default function MyShop() {
     <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <Header
         title={shopName}
-        subtitle={`${shop?.town || profile?.town || 'Set your town'} · ${(listings ?? []).filter((l) => l.status === 'live').length} on sale`}
+        subtitle={`${shop?.town || profile?.town || 'Set your town'} · ${(listings ?? []).filter((l) => l.status === 'live').length} on sale${openNow(shop) === null ? '' : openNow(shop) ? ' · Open now' : ' · Closed now'}`}
         onBack={() => router.back()}
         right={
           <View style={{ flexDirection: 'row' }}>
@@ -88,10 +88,19 @@ export default function MyShop() {
               ['Sold', sold, colors.lime600],
             ] as [string, number, string][]
           ).map(([k, v, c]) => (
-            <View key={k} style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12 }}>
-              <T style={{ fontSize: 12, color: colors.muted }}>{k}</T>
-              <T style={{ fontSize: 22, fontFamily: fonts.extrabold, color: c }}>{String(v)}</T>
-            </View>
+            <Pressable
+              key={k}
+              accessibilityRole="button"
+              accessibilityLabel={`${k}: ${v}`}
+              onPress={() => setTab('received')}
+              style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, gap: 6 }}
+            >
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: k === 'Sold' ? colors.lime100 : colors.surface100, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={k === 'New' ? 'bell' : k === 'To deliver' ? 'truck' : 'bag'} color={k === 'Sold' ? colors.lime600 : colors.navy} size={20} />
+              </View>
+              <T style={{ fontSize: 15, color: colors.muted }}>{k}</T>
+              <T style={{ fontSize: 28, fontFamily: fonts.extrabold, color: c }}>{String(v)}</T>
+            </Pressable>
           ))}
         </View>
       )}
@@ -110,7 +119,7 @@ export default function MyShop() {
           renderItem={({ item }) => {
             const st = LISTING_STATUS[item.status];
             return (
-              <Row cover={item.cover} title={item.title} sub={item.town} price={item.priceMWK} badge={st} onPress={() => router.push({ pathname: '/market/[id]', params: { id: item.id } })} />
+              <Row cover={item.cover} title={item.title} sub={item.town} price={priceNow(item)} badge={st} onPress={() => router.push({ pathname: '/market/[id]', params: { id: item.id } })} />
             );
           }}
         />
@@ -121,10 +130,28 @@ export default function MyShop() {
           contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: insets.bottom + 20 }}
           ListEmptyComponent={
             <View style={{ alignItems: 'center', gap: 8, padding: 24 }}>
-              <Icon name="bag" color={colors.muted} size={36} />
-              <T style={{ color: colors.muted, textAlign: 'center' }}>
-                {(tab === 'received' ? received : placed) === null ? 'Loading…' : tab === 'received' ? 'No orders yet. When someone taps Buy now on your item, it shows here.' : "You haven't ordered anything yet."}
-              </T>
+              {(tab === 'received' ? received : placed) === null ? (
+                <T style={{ color: colors.muted }}>Loading…</T>
+              ) : (
+                <>
+                  <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
+                    <Icon name="bag" color="#FFFFFF" size={56} />
+                  </View>
+                  <T style={{ color: colors.ink, textAlign: 'center', fontSize: 17, lineHeight: 25, marginTop: 6 }}>
+                    {tab === 'received' ? 'No orders yet. When someone taps Buy now on your item, it shows here.' : "You haven't ordered anything yet. Find something in the Market."}
+                  </T>
+                  {tab === 'received' ? (
+                    <>
+                      <Button title="Add new listing" icon="plus" onPress={() => router.push('/sell')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+                      <Pressable accessibilityRole="button" onPress={() => setTab('listings')} hitSlop={8} style={{ paddingVertical: 8 }}>
+                        <T style={{ fontSize: 16, fontFamily: fonts.bold, color: colors.navy, textDecorationLine: 'underline' }}>View your listings</T>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Button title="Go to Market" icon="bag" onPress={() => router.push('/market')} style={{ alignSelf: 'stretch', marginTop: 8 }} />
+                  )}
+                </>
+              )}
             </View>
           }
           renderItem={({ item }) => (

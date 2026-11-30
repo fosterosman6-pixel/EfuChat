@@ -1,11 +1,13 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useRefresh } from '../../lib/useRefresh';
 import { Wordmark } from '../../components/Logo';
 import { StoriesRow } from '../../components/StoriesRow';
-import { Avatar, Chip, Header, Icon, IconButton, T } from '../../components/ui';
-import { chatTitle, shortTime, subscribeChats, whoIsTyping } from '../../lib/chats';
+import { Avatar, Chip, Header, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
+import { dialog } from '../../components/Dialog';
+import { chatTitle, setMuted, shortTime, subscribeChats, whoIsTyping } from '../../lib/chats';
 import { useLang } from '../../lib/i18n';
 import { isOnline } from '../../lib/presence';
 import { canSeePresence, ticksOn } from '../../lib/profile';
@@ -15,6 +17,8 @@ import { colors, fonts } from '../../lib/theme';
 import type { Chat, UserProfile } from '../../lib/types';
 
 type Filter = 'all' | 'unread' | 'groups' | 'people';
+const PIN_KEY = 'efuchat.pinnedChats';
+const MAX_PINS = 3;
 
 export default function Chats() {
   const { t } = useLang();
@@ -22,6 +26,17 @@ export default function Chats() {
   const [chats, setChats] = useState<Chat[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [loadError, setLoadError] = useState('');
+  const [q, setQ] = useState('');
+  const [pins, setPins] = useState<string[]>([]);
+  useEffect(() => {
+    AsyncStorage.getItem(PIN_KEY).then((v) => v && setPins(JSON.parse(v) as string[]), () => {});
+  }, []);
+  function togglePin(id: string) {
+    const next = pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins];
+    if (next.length > MAX_PINS) return dialog('Up to 3 pinned chats', 'Unpin a chat first.');
+    setPins(next);
+    AsyncStorage.setItem(PIN_KEY, JSON.stringify(next)).catch(() => {});
+  }
 
   const { key, refreshing, onRefresh } = useRefresh();
   useEffect(() => {
@@ -35,11 +50,17 @@ export default function Chats() {
 
   const shown = useMemo(() => {
     if (!user) return [];
-    if (filter === 'unread') return chats.filter((c) => (c.unread?.[user.uid] ?? 0) > 0);
-    if (filter === 'groups') return chats.filter((c) => c.type === 'group');
-    if (filter === 'people') return chats.filter((c) => c.type !== 'group');
-    return chats;
-  }, [chats, filter, user]);
+    const needle = q.trim().toLowerCase();
+    let list = chats;
+    if (filter === 'unread') list = list.filter((c) => (c.unread?.[user.uid] ?? 0) > 0);
+    if (filter === 'groups') list = list.filter((c) => c.type === 'group');
+    if (filter === 'people') list = list.filter((c) => c.type !== 'group');
+    if (needle) list = list.filter((c) => chatTitle(c, user.uid).toLowerCase().includes(needle) || (c.lastMessage?.text ?? '').toLowerCase().includes(needle));
+    // pinned chats first, in the order they were pinned
+    const pinned = pins.map((id) => list.find((c) => c.id === id)).filter((c): c is Chat => !!c);
+    return [...pinned, ...list.filter((c) => !pins.includes(c.id))];
+  }, [chats, filter, user, q, pins]);
+  const pinnedShown = shown.filter((c) => pins.includes(c.id)).length;
 
   const firstName = profile?.name.split(' ')[0] ?? '';
   const me = user?.uid ?? '';
@@ -57,8 +78,24 @@ export default function Chats() {
             </T>
             <Wordmark size={22} />
           </View>
-          <IconButton name="search" label="Search chats and people" onPress={() => router.push('/new-chat')} />
           <IconButton name="plus" label={t('newChat')} onPress={() => router.push('/new-chat')} />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginHorizontal: 8, marginTop: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF' }}>
+          <Icon name="search" color={colors.muted} size={20} />
+          <ScaledTextInput
+            accessibilityLabel="Search chats"
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search chats"
+            placeholderTextColor={colors.muted}
+            returnKeyType="search"
+            style={{ flex: 1, fontSize: 16, color: colors.ink, paddingVertical: 10 }}
+          />
+          {!!q && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} hitSlop={10}>
+              <Icon name="close" color={colors.muted} size={18} />
+            </Pressable>
+          )}
         </View>
         <StoriesRow />
       </Header>
@@ -75,14 +112,54 @@ export default function Chats() {
         data={shown}
         keyExtractor={(c) => c.id}
         contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingBottom: 16 }}
-        ListEmptyComponent={<T style={{ textAlign: 'center', color: loadError ? colors.danger : colors.muted, marginTop: 40, paddingHorizontal: 24 }}>{loadError ? `Chats could not load: ${loadError}. Pull down to try again.` : t('noChats')}</T>}
-        renderItem={({ item }) => <ChatCard chat={item} me={me} other={item.type === 'group' ? undefined : people[otherOf(item)]} mine={profile} />}
+        ListEmptyComponent={
+          q.trim() ? (
+            <View style={{ alignItems: 'center', gap: 12, marginTop: 40, paddingHorizontal: 24 }}>
+              <T style={{ textAlign: 'center', color: colors.muted }}>{`No chats match “${q.trim()}”.`}</T>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/new-chat')} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.lime }}>
+                <T style={{ fontFamily: fonts.extrabold, color: colors.navy }}>Find people</T>
+              </Pressable>
+            </View>
+          ) : (
+            <T style={{ textAlign: 'center', color: loadError ? colors.danger : colors.muted, marginTop: 40, paddingHorizontal: 24 }}>{loadError ? `Chats could not load: ${loadError}. Pull down to try again.` : t('noChats')}</T>
+          )
+        }
+        renderItem={({ item, index }) => (
+          <View style={{ gap: 6 }}>
+            {pinnedShown > 0 && index === 0 && <Section icon="pin" label="PINNED" />}
+            {pinnedShown > 0 && index === pinnedShown && <Section label="ALL CHATS" />}
+            <ChatCard
+              chat={item}
+              me={me}
+              other={item.type === 'group' ? undefined : people[otherOf(item)]}
+              mine={profile}
+              pinned={pins.includes(item.id)}
+              onLongPress={() =>
+                dialog(chatTitle(item, me), undefined, [
+                  { text: pins.includes(item.id) ? 'Unpin chat' : 'Pin to top', onPress: () => togglePin(item.id) },
+                  { text: item.muted?.[me] ? 'Unmute notifications' : 'Mute notifications', onPress: () => setMuted(item.id, me, !item.muted?.[me]).catch(() => {}) },
+                  ...(item.type === 'group' ? [{ text: 'Group info', onPress: () => router.push({ pathname: '/group/[id]', params: { id: item.id } }) }] : []),
+                  { text: 'Cancel', style: 'cancel' as const },
+                ])
+              }
+            />
+          </View>
+        )}
       />
     </View>
   );
 }
 
-function ChatCard({ chat, me, other, mine }: { chat: Chat; me: string; other?: UserProfile; mine?: UserProfile | null }) {
+function Section({ label, icon }: { label: string; icon?: 'pin' }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingTop: 4 }}>
+      {icon && <Icon name={icon} color={colors.muted} size={15} />}
+      <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>{label}</T>
+    </View>
+  );
+}
+
+function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; me: string; other?: UserProfile; mine?: UserProfile | null; pinned?: boolean; onLongPress?: () => void }) {
   const group = chat.type === 'group';
   const title = chatTitle(chat, me);
   const unread = chat.unread?.[me] ?? 0;
@@ -99,7 +176,10 @@ function ChatCard({ chat, me, other, mine }: { chat: Chat; me: string; other?: U
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${group ? 'Group ' : ''}${title}. ${unread ? `${unread} unread. ` : ''}${sender}${text}`}
+      accessibilityHint="Hold for pin and mute"
       onPress={() => router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, backgroundColor: pressed ? colors.lime100 : '#FFFFFF', borderRadius: 18 })}
     >
       {group ? (
@@ -141,6 +221,7 @@ function ChatCard({ chat, me, other, mine }: { chat: Chat; me: string; other?: U
             {!typing.length && !!sender && <T style={{ fontSize: 14, fontFamily: fonts.bold, color: colors.ink }}>{sender}</T>}
             {text}
           </T>
+          {pinned && <Icon name="pin" color={colors.muted} size={16} />}
           {muted && <Icon name="bell" color={colors.muted} size={16} />}
           {unread > 0 && (
             <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 999, backgroundColor: muted ? colors.soft : colors.lime, alignItems: 'center', justifyContent: 'center' }}>

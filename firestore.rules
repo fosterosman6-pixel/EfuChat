@@ -451,11 +451,17 @@ service cloud.firestore {
     }
 
     // A seller's shop details (name, town, about, delivery).
+    // "08:00-17:00", or "" for closed / no break
+    function hoursOk(h) { return h is string && h.matches('^(([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9])?$'); }
     match /shops/{uid} {
       allow read: if signedIn();
       allow write: if isMe(uid)
-        && incoming().keys().hasOnly(['name', 'town', 'about', 'delivery', 'updatedAt'])
-        && str(incoming().name, 60) && str(incoming().town, 60) && str(incoming().about, 300) && incoming().delivery is bool;
+        && incoming().keys().hasOnly(['name', 'town', 'about', 'delivery', 'hours', 'brk', 'updatedAt'])
+        && str(incoming().name, 60) && str(incoming().town, 60) && str(incoming().about, 300) && incoming().delivery is bool
+        && (!('hours' in incoming()) || (incoming().hours is list && incoming().hours.size() == 7
+            && hoursOk(incoming().hours[0]) && hoursOk(incoming().hours[1]) && hoursOk(incoming().hours[2]) && hoursOk(incoming().hours[3])
+            && hoursOk(incoming().hours[4]) && hoursOk(incoming().hours[5]) && hoursOk(incoming().hours[6])))
+        && (!('brk' in incoming()) || hoursOk(incoming().brk));
     }
     match /disputes/{id} {
       allow read: if signedIn() && (me() in resource.data.members || isStaff());

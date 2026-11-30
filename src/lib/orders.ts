@@ -39,7 +39,38 @@ export type Order = {
   updatedAt: { toDate: () => Date } | null;
 };
 
-export type Shop = { name: string; town: string; about: string; delivery: boolean };
+export type Shop = {
+  name: string;
+  town: string;
+  about: string;
+  delivery: boolean;
+  /** opening hours Monday..Sunday: "08:00-17:00", or "" for closed (missing = not set) */
+  hours?: string[];
+  /** a daily break, e.g. "12:00-13:00", or "" */
+  brk?: string;
+};
+
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DEFAULT_HOURS = ['08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', '09:00-14:00', ''];
+
+const mins = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+/** Is the shop open right now (phone's time)? null when no hours are set. */
+export function openNow(shop: Pick<Shop, 'hours' | 'brk'> | null, at = new Date()): boolean | null {
+  if (!shop?.hours || shop.hours.length !== 7) return null;
+  const today = shop.hours[(at.getDay() + 6) % 7];
+  if (!today) return false;
+  const now = at.getHours() * 60 + at.getMinutes();
+  const [from, to] = today.split('-');
+  if (now < mins(from) || now >= mins(to)) return false;
+  if (shop.brk) {
+    const [bf, bt] = shop.brk.split('-');
+    if (now >= mins(bf) && now < mins(bt)) return false;
+  }
+  return true;
+}
 
 export const ORDER_STATUS: Record<OrderStatus, { label: string; bg: string; fg: string }> = {
   new: { label: 'New', bg: '#FFF4D6', fg: '#8A5A00' },
@@ -137,6 +168,8 @@ export function saveShop(uid: string, shop: Shop) {
     town: shop.town.trim().slice(0, 60),
     about: shop.about.trim().slice(0, 300),
     delivery: !!shop.delivery,
+    ...(shop.hours && shop.hours.length === 7 ? { hours: shop.hours } : {}),
+    ...(shop.brk !== undefined ? { brk: shop.brk } : {}),
     updatedAt: serverTimestamp(),
   });
 }

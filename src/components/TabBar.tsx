@@ -13,11 +13,11 @@ import { useSession } from '../lib/session';
 const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   home: { icon: 'home', label: 'home' },
   chats: { icon: 'chat', label: 'chats' },
-  market: { icon: 'bag', label: 'market' },
+  market: { icon: 'store', label: 'market' },
   me: { icon: 'person', label: 'Me' },
 };
 
-/** Floating navy bar: Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
+/** Full-width navy bar along the bottom: Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
@@ -27,8 +27,8 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const dark = false;
 
   return (
-    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12), backgroundColor: dark ? colors.navy : colors.surface100 }]}>
-      <View style={styles.bar}>
+    <View style={[styles.wrap, { backgroundColor: dark ? colors.navy : colors.surface100 }]}>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         {state.routes.map((route, i) => {
           if (route.name === 'plus') {
             return (
@@ -39,7 +39,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                   onPress={() => router.push('/create')}
                   style={[styles.plus, { borderColor: dark ? colors.navy : colors.surface100 }]}
                 >
-                  <Icon name="plus" color={colors.navy} size={30} />
+                  <Icon name="plus" color={colors.navy} size={38} />
                 </Pressable>
               </View>
             );
@@ -47,7 +47,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           const tab = TABS[route.name];
           if (!tab) return null;
           const focused = state.index === i;
-          const col = focused ? colors.lime : colors.soft;
+          const col = focused ? '#FFFFFF' : colors.soft;
           return (
             <Pressable
               key={route.key}
@@ -60,20 +60,20 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               style={styles.slot}
             >
               <View>
-                {route.name === 'me' ? (
+                {route.name === 'me' && profile?.photoURL ? (
                   <View style={{ borderRadius: 11, borderWidth: 2, borderColor: col }}>
-                    <Avatar name={profile?.name ?? 'Me'} uri={profile?.photoURL} size={28} rounded={9} />
+                    <Avatar name={profile?.name ?? 'Me'} uri={profile.photoURL} size={28} rounded={9} />
                   </View>
                 ) : (
                   <Icon name={tab.icon} color={col} size={28} />
                 )}
                 {route.name === 'chats' && unread > 0 && (
-                  <View style={{ position: 'absolute', top: -6, right: -13, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: colors.navy, fontSize: 13, fontFamily: fonts.extrabold }}>{unread > 99 ? '99+' : unread}</Text>
+                  <View style={{ position: 'absolute', top: -8, right: -16, minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{unread > 99 ? '99+' : unread}</Text>
                   </View>
                 )}
               </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 14, fontFamily: focused ? fonts.bold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : t(tab.label)}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 15, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : t(tab.label)}</Text>
             </Pressable>
           );
         })}
@@ -83,14 +83,14 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 12, paddingTop: 8 },
-  bar: { height: 80, backgroundColor: colors.navy, borderRadius: 22, flexDirection: 'row', alignItems: 'center' },
-  slot: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  wrap: { paddingTop: 10 },
+  bar: { minHeight: 84, paddingTop: 12, backgroundColor: colors.navy, borderTopLeftRadius: 26, borderTopRightRadius: 26, flexDirection: 'row', alignItems: 'flex-start' },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 60 },
   plus: {
-    width: 66,
-    height: 66,
-    marginTop: -34,
-    borderRadius: 999,
+    width: 74,
+    height: 70,
+    marginTop: -40,
+    borderRadius: 24,
     backgroundColor: colors.lime,
     borderWidth: 4,
     alignItems: 'center',

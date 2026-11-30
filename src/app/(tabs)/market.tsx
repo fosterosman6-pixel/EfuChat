@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../../components/Dialog';
-import { Header, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
+import { Avatar, Header, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
+import { usePeople } from '../../lib/usePeople';
 import { TownPicker } from '../../components/TownPicker';
-import { CATEGORIES, mwk, saveListing, subscribeListings, subscribeSavedIds, type Category, type Listing, itemsLeft, onSale, pctOff, priceNow } from '../../lib/market';
+import { CATEGORIES, CONDITION_LABEL, mwk, saveListing, subscribeListings, subscribeSavedIds, type Category, type Listing, itemsLeft, onSale, pctOff, priceNow } from '../../lib/market';
 import { ago } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
@@ -75,6 +76,7 @@ export default function Market() {
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
   const activeFilters = (filters.min ? 1 : 0) + (filters.max ? 1 : 0) + (filters.condition !== 'any' ? 1 : 0) + (filters.delivery ? 1 : 0) + (filters.deals ? 1 : 0);
 
+  const sellers = usePeople(shown.slice(0, 40).map((l) => l.sellerUid));
   const sortLabel = { newest: 'Newest first', cheap: 'Cheapest first', dear: 'Highest price' }[sort];
   const townCount = (t: string) => (items ?? []).filter((l) => l.town.toLowerCase().includes(t.toLowerCase())).length;
 
@@ -102,22 +104,6 @@ export default function Market() {
             <Icon name="search" color={colors.soft} size={20} />
             <ScaledTextInput accessibilityLabel="Search the market" value={q} onChangeText={setQ} placeholder="Search phones, food, sofas…" placeholderTextColor={colors.soft} style={{ flex: 1, color: '#FFFFFF', fontSize: 15 }} />
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={activeFilters ? `Filter, ${activeFilters} on` : 'Filter'}
-            onPress={() => {
-              setDraft(filters);
-              setFilterOpen(true);
-            }}
-            style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="filter" color={colors.navy} size={22} />
-            {activeFilters > 0 && (
-              <View style={{ position: 'absolute', top: -5, right: -5, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.navy, borderWidth: 2, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-                <T style={{ color: '#FFFFFF', fontSize: 11, fontFamily: fonts.extrabold }}>{String(activeFilters)}</T>
-              </View>
-            )}
-          </Pressable>
         </View>
       </Header>
 
@@ -159,22 +145,20 @@ export default function Market() {
                 <T style={{ color: '#FFFFFF', fontFamily: fonts.extrabold }}>Sell</T>
               </View>
             </Pressable>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: filters.deals }}
-              onPress={() => setFilters({ ...filters, deals: !filters.deals })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginHorizontal: 12, marginTop: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: filters.deals ? colors.navy : '#FFFFFF', borderWidth: filters.deals ? 0 : 1, borderColor: colors.line }}
-            >
-              <Icon name="tag" color={filters.deals ? colors.lime : colors.lime600} size={18} />
-              <T style={{ fontFamily: fonts.bold, color: filters.deals ? '#FFFFFF' : colors.ink }}>{`Deals${dealCount ? ` (${dealCount})` : ''}`}</T>
-            </Pressable>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
-              <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>
-                {items === null ? 'LOADING…' : `${everywhere ? 'ALL OF MALAWI' : `IN ${town!.toUpperCase()}`} · ${shown.length} ${shown.length === 1 ? 'ITEM' : 'ITEMS'}`}
-              </T>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Sort: ${sortLabel}. Change`}
+            <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 12, marginTop: 12 }}>
+              <Tool
+                icon="filter"
+                label={activeFilters ? `Filters · ${activeFilters}` : 'Filters'}
+                on={activeFilters > 0}
+                onPress={() => {
+                  setDraft(filters);
+                  setFilterOpen(true);
+                }}
+              />
+              <Tool
+                icon="sort"
+                label={`Sort: ${{ newest: 'Newest', cheap: 'Cheapest', dear: 'Highest' }[sort]}`}
+                on={sort !== 'newest'}
                 onPress={() =>
                   dialog('Sort', undefined, [
                     { text: 'Newest first', onPress: () => setSort('newest') },
@@ -183,10 +167,13 @@ export default function Market() {
                     { text: 'Cancel', style: 'cancel' },
                   ])
                 }
-                hitSlop={8}
-              >
-                <T style={{ fontSize: 14, fontFamily: fonts.extrabold, color: colors.lime600 }}>{`${sortLabel} ▾`}</T>
-              </Pressable>
+              />
+              <Tool icon="tag" label={dealCount ? `Deals ${dealCount}` : 'Deals'} on={filters.deals} onPress={() => setFilters({ ...filters, deals: !filters.deals })} />
+            </View>
+            <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
+              <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>
+                {items === null ? 'LOADING…' : `${everywhere ? 'ALL OF MALAWI' : `IN ${town!.toUpperCase()}`} · ${shown.length} ${shown.length === 1 ? 'ITEM' : 'ITEMS'} · ${sortLabel.toUpperCase()}`}
+              </T>
             </View>
           </View>
         }
@@ -225,6 +212,7 @@ export default function Market() {
             l={item}
             saved={saved.has(item.id)}
             onSave={() => profile && saveListing(profile.uid, item.id, !saved.has(item.id)).catch(() => dialog('Could not save', 'Try again.'))}
+            sellerPhoto={sellers[item.sellerUid]?.photoURL}
           />
         )}
       />
@@ -317,47 +305,77 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function Card({ l, saved, onSave }: { l: Listing; saved: boolean; onSave: () => void }) {
+function Tool({ icon, label, on, onPress }: { icon: 'filter' | 'sort' | 'tag'; label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={{ flex: icon === 'tag' ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+    >
+      <Icon name={icon} color={on ? colors.lime : colors.navy} size={18} />
+      <T style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#FFFFFF' : colors.ink }} numberOfLines={1}>{label}</T>
+    </Pressable>
+  );
+}
+
+function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; onSave: () => void; sellerPhoto?: string | null }) {
   const sale = onSale(l);
-  const tag = sale ? `-${pctOff(l)}%` : l.condition === 'new' ? 'New' : l.matolaDelivery ? 'Delivery' : '';
   const left = itemsLeft(l);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}${sale ? `, ${pctOff(l)} percent off` : ''}, ${l.town}`}
+      accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}${sale ? `, ${pctOff(l)} percent off` : ''}, ${CONDITION_LABEL[l.condition]}, ${l.town}, sold by ${l.seller.name}`}
       onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
       style={{ flex: 1, maxWidth: '50%', backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden' }}
     >
       <View style={{ aspectRatio: 1, backgroundColor: colors.lime100 }}>
         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
-        {!!tag && (
-          <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.lime }}>
-            <T style={{ fontSize: 11, fontFamily: fonts.extrabold, color: colors.navy }}>{tag}</T>
+        <View style={{ position: 'absolute', top: 8, left: 8, gap: 4, alignItems: 'flex-start' }}>
+          <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.lime }}>
+            <T style={{ fontSize: 12, fontFamily: fonts.extrabold, color: colors.navy }}>{CONDITION_LABEL[l.condition]}</T>
+          </View>
+          {sale && (
+            <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.navy }}>
+              <T style={{ fontSize: 12, fontFamily: fonts.extrabold, color: colors.lime }}>{`-${pctOff(l)}%`}</T>
+            </View>
+          )}
+        </View>
+        {l.matolaDelivery && (
+          <View style={{ position: 'absolute', bottom: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(10,34,83,0.82)' }}>
+            <Icon name="truck" color={colors.lime} size={13} />
+            <T style={{ fontSize: 11, fontFamily: fonts.bold, color: '#FFFFFF' }}>Delivery</T>
           </View>
         )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
-          onPress={onSave}
-          hitSlop={6}
-          style={{ position: 'absolute', top: 6, right: 6, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon name="heart" color={saved ? colors.danger : colors.muted} size={19} />
-        </Pressable>
       </View>
-      <View style={{ padding: 10, gap: 2 }}>
-        <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
-        {sale && <T style={{ fontSize: 13, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
-        <T style={{ fontSize: 14 }} numberOfLines={1}>
+      <View style={{ padding: 10, gap: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+          <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
+          {sale && <T style={{ fontSize: 12, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
+        </View>
+        <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>
           {l.title}
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Icon name="pin" color={colors.muted} size={13} />
-          <T style={{ fontSize: 12, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+          <T style={{ fontSize: 13, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
             {`${l.town}${l.createdAt ? ` · ${ago(l.createdAt)}` : ''}`}
           </T>
         </View>
         {left > 1 && left <= 5 && <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.danger }}>{`${left} left`}</T>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+          <Avatar name={l.seller.name} size={26} rounded={999} uri={sellerPhoto} />
+          <T style={{ flex: 1, fontSize: 13, color: colors.muted }} numberOfLines={1}>{l.seller.name}</T>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
+            onPress={onSave}
+            hitSlop={8}
+            style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: saved ? colors.dangerTint : colors.surface100 }}
+          >
+            <Icon name="heart" color={saved ? colors.danger : colors.muted} size={18} />
+          </Pressable>
+        </View>
       </View>
     </Pressable>
   );

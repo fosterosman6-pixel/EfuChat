@@ -92,7 +92,8 @@ function Poll({ post, me }: { post: Post; me: string }) {
   );
 }
 
-export function PostCard({ post, onOpen = true }: { post: Post; onOpen?: boolean }) {
+export function PostCard({ post, onOpen = true, photo, following, onFollow }: { post: Post; onOpen?: boolean; photo?: string | null; following?: boolean; onFollow?: () => void }) {
+  const [followed, setFollowed] = useState(false);
   const { user, profile } = useSession();
   const me = user?.uid ?? '';
   const [liked, setLikedState] = useState(false);
@@ -151,7 +152,7 @@ export function PostCard({ post, onOpen = true }: { post: Post; onOpen?: boolean
     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, paddingBottom: 4, gap: 10, ...(post.sponsored ? { borderWidth: 2, borderColor: colors.lime } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })}>
-          <Avatar name={post.author.name} size={42} />
+          <Avatar name={post.author.name} size={46} uri={photo} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -164,6 +165,19 @@ export function PostCard({ post, onOpen = true }: { post: Post; onOpen?: boolean
             {post.sponsored ? 'Sponsored' : `${post.author.handle ? `@${post.author.handle} · ` : ''}${ago(post.createdAt)}`}
           </T>
         </View>
+        {!own && onFollow && !following && !followed && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Follow ${post.author.name}`}
+            onPress={() => {
+              setFollowed(true);
+              onFollow();
+            }}
+            style={{ minHeight: 38, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: colors.lime600 }}
+          >
+            <T style={{ fontFamily: fonts.bold, color: colors.lime600, fontSize: 15 }}>Follow</T>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={more} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="dots" color={colors.muted} size={20} />
         </Pressable>
@@ -180,16 +194,20 @@ export function PostCard({ post, onOpen = true }: { post: Post; onOpen?: boolean
         </Pressable>
       )}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Action icon="heart" label={String(counts.likes)} color={liked ? colors.danger : colors.muted} a11y={liked ? 'Unlike' : 'Like'} onPress={toggleLike} />
-        <Action icon="comment" label={String(counts.comments)} a11y="Comments" onPress={open} />
-        <Action icon="wallet" label="Tip" color={colors.lime600} a11y="Send a tip" onPress={() => dialog('Tips are coming', 'Tips arrive once mobile money is connected.')} />
-        <Action
-          icon="share"
-          label=""
-          a11y="Share"
-          onPress={() => Share.share({ message: `${post.author.name} on EfuChat: ${post.text || 'a poll'}` })}
-        />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
+        <Action icon="heart" label={`${counts.likes} ${counts.likes === 1 ? 'Like' : 'Likes'}`} color={liked ? colors.danger : colors.ink} bg={liked ? colors.dangerTint : colors.surface100} a11y={liked ? 'Unlike' : 'Like'} onPress={toggleLike} />
+        <Action icon="comment" label={counts.comments ? `${counts.comments}` : 'Comment'} a11y="Comments" onPress={open} />
+        {!own && (
+          <Action
+            icon="wallet"
+            label="Tip"
+            color={colors.navy}
+            bg={colors.lime100}
+            a11y={`Send ${post.author.name} a tip`}
+            onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your post' } })}
+          />
+        )}
+        <Action icon="share" label="Share" a11y="Share" onPress={() => Share.share({ message: `${post.author.name} on EfuChat: ${post.text || 'a poll'}` })} />
       </View>
       <Modal visible={viewersOpen} transparent animationType="slide" onRequestClose={() => setViewersOpen(false)}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.55)' }} onPress={() => setViewersOpen(false)} />
@@ -222,11 +240,11 @@ export function PostCard({ post, onOpen = true }: { post: Post; onOpen?: boolean
   );
 }
 
-function Action({ icon, label, color = colors.muted, a11y, onPress }: { icon: 'heart' | 'comment' | 'wallet' | 'share'; label: string; color?: string; a11y: string; onPress: () => void }) {
+function Action({ icon, label, color = colors.ink, bg = colors.surface100, a11y, onPress }: { icon: 'heart' | 'comment' | 'wallet' | 'share'; label: string; color?: string; bg?: string; a11y: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 4 }}>
-      <Icon name={icon} color={color} size={20} />
-      {label ? <T style={{ fontSize: 13, fontFamily: fonts.bold, color }}>{label}</T> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, borderRadius: 999, backgroundColor: bg }}>
+      <Icon name={icon} color={icon === 'heart' && color === colors.danger ? colors.danger : icon === 'wallet' ? colors.lime600 : colors.muted} size={19} />
+      <T style={{ fontSize: 15, fontFamily: fonts.bold, color }}>{label}</T>
     </Pressable>
   );
 }

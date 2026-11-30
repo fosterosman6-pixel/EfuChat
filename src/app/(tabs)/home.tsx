@@ -4,8 +4,9 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Wordmark } from '../../components/Logo';
 import { PostCard } from '../../components/PostCard';
 import { StoriesRow } from '../../components/StoriesRow';
-import { Button, Header, IconButton, T } from '../../components/ui';
-import { useBlocked, useFollowing } from '../../lib/follows';
+import { Button, Header, Icon, IconButton, T } from '../../components/ui';
+import { setFollowing, useBlocked, useFollowing } from '../../lib/follows';
+import { usePeople } from '../../lib/usePeople';
 import { Feed, subscribeFeed } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
@@ -20,6 +21,8 @@ export default function Home() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  const people = usePeople((posts ?? []).map((p) => p.uid));
+  const followSet = new Set(following);
   const followKey = following.join(',');
   const blockKey = [...blocked].join(',');
   useEffect(() => {
@@ -41,9 +44,17 @@ export default function Home() {
           <View style={{ flex: 1 }}>
             <Wordmark size={24} />
           </View>
-          <IconButton name="search" label="Search and explore" size={20} onPress={() => router.push('/explore')} />
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
         </View>
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel="Search posts, people and topics"
+          onPress={() => router.push('/explore')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginHorizontal: 8, marginTop: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF' }}
+        >
+          <Icon name="search" color={colors.muted} size={20} />
+          <T style={{ flex: 1, color: colors.muted, fontSize: 16 }} numberOfLines={1}>Search posts, people, topics…</T>
+        </Pressable>
         <StoriesRow />
       </Header>
 
@@ -53,20 +64,18 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 16, gap: 10 }}
         refreshControl={<RefreshControl refreshing={posts === null} onRefresh={() => setRefreshKey((k) => k + 1)} tintColor={colors.navy} />}
         ListHeaderComponent={
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, paddingTop: 10, paddingBottom: 2 }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, paddingBottom: 2 }}>
             {(['For you', 'Reels', 'Following', 'Near me'] as const).map((f) => {
-              if (f === 'Reels')
-                return (
-                  <Pressable key={f} accessibilityRole="button" accessibilityLabel="Reels" onPress={() => router.push('/reels')} style={{ alignItems: 'center', gap: 6, padding: 6 }}>
-                    <T style={{ fontSize: 16, fontFamily: fonts.semibold, color: colors.muted }}>Reels</T>
-                    <View style={{ width: 28, height: 3 }} />
-                  </Pressable>
-                );
               const on = f === feed;
               return (
-                <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setFeed(f)} style={{ alignItems: 'center', gap: 6, padding: 6 }}>
-                  <T style={{ fontSize: 16, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? colors.ink : colors.muted }}>{f}</T>
-                  <View style={{ width: 28, height: 3, borderRadius: 999, backgroundColor: on ? colors.lime : 'transparent' }} />
+                <Pressable
+                  key={f}
+                  accessibilityRole={f === 'Reels' ? 'button' : 'tab'}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => (f === 'Reels' ? router.push('/reels') : setFeed(f))}
+                  style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                >
+                  <T style={{ fontSize: 16, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? '#FFFFFF' : colors.ink }}>{f}</T>
                 </Pressable>
               );
             })}
@@ -80,7 +89,14 @@ export default function Home() {
             </View>
           )
         }
-        renderItem={({ item }) => <PostCard post={item} />}
+        renderItem={({ item }) => (
+          <PostCard
+            post={item}
+            photo={people[item.uid]?.photoURL}
+            following={followSet.has(item.uid)}
+            onFollow={profile && item.uid !== profile.uid ? () => setFollowing(profile.uid, item.uid, true).catch(() => {}) : undefined}
+          />
+        )}
       />
     </View>
   );
