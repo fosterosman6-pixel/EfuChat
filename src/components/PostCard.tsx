@@ -1,7 +1,8 @@
 import { dialog } from './Dialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { reelUrl } from '../lib/reels';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { ago, deletePost, isLiked, liveCounts, markPostViewed, myVote, postViewCount, postViewers, setLiked, vote, type PostViewer } from '../lib/posts';
 import { useTextScale } from '../lib/prefs';
 import { useSession } from '../lib/session';
@@ -188,6 +189,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
         {post.text ? <RichText text={post.text} /> : null}
       </Pressable>
       {post.kind === 'poll' && post.poll && <Poll post={post} me={me} />}
+      {post.kind === 'reel' && !!post.media?.[0]?.path && <ReelPreview post={post} />}
       {own && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Seen by ${views ?? 0}. Show who saw it`} onPress={openViewers} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
           <Icon name="person" color={colors.lime600} size={16} />
@@ -238,6 +240,53 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
         </View>
       </Modal>
     </View>
+  );
+}
+
+/** Reel covers already made this session (post id → picture). */
+const reelCovers = new Map<string, string | null>();
+
+/** A reel in the feed: a picture from the video with a play button; tap to watch it in Reels. */
+function ReelPreview({ post }: { post: Post }) {
+  const [cover, setCover] = useState<string | null | undefined>(reelCovers.get(post.id));
+  useEffect(() => {
+    if (reelCovers.has(post.id)) return;
+    let live = true;
+    reelUrl(post.media[0].path)
+      .then(async (url) => {
+        const { getThumbnailAsync } = await import('expo-video-thumbnails');
+        return (await getThumbnailAsync(url, { time: 600, quality: 0.6 })).uri;
+      })
+      .then(
+        (u) => {
+          reelCovers.set(post.id, u);
+          if (live) setCover(u);
+        },
+        () => {
+          reelCovers.set(post.id, null);
+          if (live) setCover(null);
+        },
+      );
+    return () => {
+      live = false;
+    };
+  }, [post.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Watch ${post.author.name}'s reel`}
+      onPress={() => router.push({ pathname: '/reels', params: { start: post.id } })}
+      style={{ height: 380, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {cover ? <Image source={{ uri: cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : cover === undefined ? <ActivityIndicator color={colors.lime} /> : null}
+      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(10,34,83,0.7)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
+        <Icon name="play" color="#FFFFFF" size={34} />
+      </View>
+      <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.lime }}>
+        <Icon name="video" color={colors.navy} size={15} />
+        <T style={{ fontSize: 14, fontFamily: fonts.extrabold, color: colors.navy }}>Reel</T>
+      </View>
+    </Pressable>
   );
 }
 

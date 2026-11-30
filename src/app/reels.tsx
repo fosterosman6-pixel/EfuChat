@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
@@ -11,6 +11,8 @@ import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscri
 import { loadReels, reelUrl, REELS_ENABLED } from '../lib/reels';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
+import { doc, getDoc } from '@react-native-firebase/firestore';
+import { db } from '../lib/firebase';
 import type { Comment, Post } from '../lib/types';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
@@ -40,7 +42,19 @@ function ReelsFeed() {
   const [active, setActive] = useState(0);
   const [commentsFor, setCommentsFor] = useState<Post | null>(null);
 
-  const load = useCallback(() => loadReels(blocked).then(setReels).catch(() => setReels([])), [blocked]);
+  /** Opened from a reel in the feed: that reel plays first. */
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  const load = useCallback(
+    () =>
+      loadReels(blocked)
+        .then(async (list) => {
+          if (!start) return setReels(list);
+          const hit = list.find((r) => r.id === start) ?? (await getDoc(doc(db, 'posts', start)).then((d) => (d.exists() ? ({ id: d.id, ...d.data() } as Post) : null), () => null));
+          setReels(hit ? [hit, ...list.filter((r) => r.id !== start)] : list);
+        })
+        .catch(() => setReels([])),
+    [blocked, start],
+  );
   useEffect(() => {
     load();
   }, [load]);
