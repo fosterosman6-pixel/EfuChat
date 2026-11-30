@@ -35,6 +35,8 @@ globalThis.fetch = async (u, init = {}) => {
     const c = q.structuredQuery.from[0].collectionId;
     const v = c === 'users' ? 1 : c === 'listings' ? 2 : c === 'reports' ? 3 : c === 'private' ? 1 : null;
     if (q.aggregations[0].sum) return new Response(JSON.stringify([{ result: { aggregateFields: { v: { integerValue: '1500' } } } }]));
+    // listings: a progress message (no result) comes first, as Firestore may send
+    if (c === 'listings') return new Response(JSON.stringify([{ readTime: '2026-11-30T00:00:00Z' }, { result: { aggregateFields: { v: { integerValue: String(v) } } } }]));
     return new Response(JSON.stringify([{ result: { aggregateFields: { v: { integerValue: String(v) } } } }]));
   }
   if (u.endsWith(':runQuery')) {

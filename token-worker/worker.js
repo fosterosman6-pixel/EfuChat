@@ -460,7 +460,9 @@ async function fsAggregate(env, token, collectionId, all, filter, agg = { count:
   const out = await fsPost(env, token, ':runAggregationQuery', {
     structuredAggregationQuery: { structuredQuery: { from: [{ collectionId, allDescendants: all }], ...(filter ? { where: filter } : {}) }, aggregations: [{ alias: 'v', ...agg }] },
   });
-  return Number(fsValue(out?.[0]?.result?.aggregateFields?.v)) || 0;
+  // The answer can come after progress messages that carry no result.
+  const hit = (Array.isArray(out) ? out : []).find((m) => m?.result?.aggregateFields?.v);
+  return Number(fsValue(hit?.result?.aggregateFields?.v)) || 0;
 }
 /** Every document matching, read in pages of 1,000 so nobody is cut off. */
 async function fsAll(env, token, collectionId, all, filter, orderField) {
