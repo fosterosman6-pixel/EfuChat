@@ -453,7 +453,7 @@ async function fsPost(env, token, path, body) {
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!r.ok) throw new Error(`firestore ${path} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`firestore ${path} ${r.status} ${(await r.text()).slice(0, 800)}`);
   return r.json();
 }
 async function fsAggregate(env, token, collectionId, all, filter, agg = { count: {} }) {
