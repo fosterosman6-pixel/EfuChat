@@ -479,6 +479,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "ledger",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "feeMWK",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

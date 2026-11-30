@@ -525,16 +525,20 @@ export async function erpSummary(env, origin, body) {
   const { day, from, to } = malawiDay(body?.p_day);
   const token = await googleToken(env, origin);
   const range = (f) => where(ff(f, 'GREATER_THAN_OR_EQUAL', ts(from)), ff(f, 'LESS_THAN', ts(to)));
+  // One missing index must not hide every number: a failed count shows 0 and is named in `warnings`.
+  const warnings = [];
+  const safe = (name, p) => p.catch((e) => { console.error('erp stat failed', name, String(e).slice(0, 300)); warnings.push(name); return 0; });
   const [active, joined, listings, reports, optedIn, fees] = await Promise.all([
-    fsAggregate(env, token, 'users', false, range('lastActiveAt')),
-    fsAggregate(env, token, 'users', false, range('createdAt')),
-    fsAggregate(env, token, 'listings', false, range('createdAt')),
-    fsAggregate(env, token, 'reports', false, ff('status', 'EQUAL', { stringValue: 'open' })),
+    safe('active_users', fsAggregate(env, token, 'users', false, range('lastActiveAt'))),
+    safe('new_users', fsAggregate(env, token, 'users', false, range('createdAt'))),
+    safe('listings_new', fsAggregate(env, token, 'listings', false, range('createdAt'))),
+    safe('reports_open', fsAggregate(env, token, 'reports', false, ff('status', 'EQUAL', { stringValue: 'open' }))),
     // The "Messages from EfuLogistix and Technologies" switch (settings.companyMessages) in users/{uid}/private/account.
-    fsAggregate(env, token, 'private', true, ff('settings.companyMessages', 'EQUAL', { booleanValue: true })),
-    fsAggregate(env, token, 'ledger', false, range('createdAt'), { sum: { field: { fieldPath: 'feeMWK' } } }),
+    safe('messages_opted_in', fsAggregate(env, token, 'private', true, ff('settings.companyMessages', 'EQUAL', { booleanValue: true }))),
+    safe('market_fees', fsAggregate(env, token, 'ledger', false, range('createdAt'), { sum: { field: { fieldPath: 'feeMWK' } } })),
   ]);
-  return { day, stats: { active_users: active, new_users: joined, listings_new: listings, reports_open: reports, market_fees: fees, messages_opted_in: optedIn } };
+  if (warnings.length >= 6) throw new Error('every stat failed: ' + warnings.join(','));
+  return { day, stats: { active_users: active, new_users: joined, listings_new: listings, reports_open: reports, market_fees: fees, messages_opted_in: optedIn }, ...(warnings.length ? { warnings } : {}) };
 }
 export async function erpPeople(env, origin, body) {
   const sinceMs = Date.parse(String(body?.p_since ?? ''));
