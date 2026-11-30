@@ -4,8 +4,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Header, Icon, T, Tile, ScaledTextInput } from '../components/ui';
-import { CATEGORIES, createListing, type Category, type Condition } from '../lib/market';
+import { Button, Header, Icon, T, ScaledTextInput } from '../components/ui';
+import { DEFAULT_SELL_OPTIONS, SellOptionsForm, sellOptionsValid } from '../components/SellOptionsForm';
+import { CATEGORIES, createListing, type Category, type Condition, type SellOptions } from '../lib/market';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -25,10 +26,11 @@ export default function Sell() {
   const [condition, setCondition] = useState<Condition>('used');
   const [town, setTown] = useState(profile?.town ?? '');
   const [description, setDescription] = useState('');
+  const [opts, setOpts] = useState<SellOptions>(DEFAULT_SELL_OPTIONS);
   const [busy, setBusy] = useState(false);
 
   const priceNum = Number(price.replace(/[^\d]/g, ''));
-  const ready = photos.length > 0 && title.trim().length >= 3 && priceNum > 0 && !!category && town.trim().length >= 2;
+  const ready = photos.length > 0 && title.trim().length >= 3 && priceNum > 0 && !!category && town.trim().length >= 2 && sellOptionsValid(opts, priceNum);
 
   async function addPhotos(source: 'camera' | 'gallery') {
     const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -45,7 +47,7 @@ export default function Sell() {
     if (!profile || !ready || !category) return;
     setBusy(true);
     try {
-      const id = await createListing(profile, { title, description, priceMWK: priceNum, category, condition, town }, photos);
+      const id = await createListing(profile, { title, description, priceMWK: priceNum, category, condition, town }, photos, opts);
       router.replace({ pathname: '/market/[id]', params: { id } });
     } catch (e) {
       dialog('Could not post', e instanceof Error ? e.message : 'Check your connection and try again.');
@@ -114,13 +116,7 @@ export default function Sell() {
         <Input label="LOCATION" value={town} onChange={(v) => setTown(v.slice(0, 40))} placeholder="e.g. Mangochi town" />
         <Input label="DESCRIPTION" value={description} onChange={(v) => setDescription(v.slice(0, 2000))} placeholder="Size, colour, any faults, where to pick up…" multiline />
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: colors.lime100 }}>
-          <Tile name="truck" bg={colors.navy} fg={colors.lime} size={44} />
-          <View style={{ flex: 1 }}>
-            <T style={{ fontFamily: fonts.bold }}>Matola delivery and wallet payment</T>
-            <T style={{ fontSize: 13, color: colors.muted }}>Coming soon. For now buyers message you and pay on pick-up.</T>
-          </View>
-        </View>
+        {!!profile && <SellOptionsForm uid={profile.uid} priceMWK={priceNum} value={opts} onChange={setOpts} />}
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
         <Button title={busy ? 'Posting…' : 'Post to Market'} onPress={post} loading={busy} disabled={!ready} />

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, Image, Pressable, RefreshControl, View } from 'react-native';
 import { useRefresh } from '../lib/useRefresh';
 import { Button, Header, T } from '../components/ui';
-import { mwk, subscribeMyListings, type Listing } from '../lib/market';
+import { mwk, subscribeMyListings, type Listing, itemsLeft, priceNow } from '../lib/market';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -43,7 +43,7 @@ export default function MyListings() {
                 <T style={{ fontFamily: fonts.bold }} numberOfLines={1}>
                   {item.title}
                 </T>
-                <T style={{ fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(item.priceMWK)}</T>
+                <T style={{ fontFamily: fonts.extrabold, color: colors.navy }}>{`${mwk(priceNow(item))} · ${item.status === 'sold' ? 'sold out' : `${itemsLeft(item)} left`}`}</T>
                 <T style={{ alignSelf: 'flex-start', fontSize: 12, fontFamily: fonts.bold, color: st.fg, backgroundColor: st.bg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>{st.label}</T>
               </View>
             </Pressable>

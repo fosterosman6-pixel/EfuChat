@@ -5,15 +5,16 @@ import { FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../../components/Dialog';
 import { Header, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
-import { CATEGORIES, MALAWI_TOWNS, mwk, saveListing, subscribeListings, subscribeSavedIds, type Category, type Listing } from '../../lib/market';
+import { TownPicker } from '../../components/TownPicker';
+import { CATEGORIES, mwk, saveListing, subscribeListings, subscribeSavedIds, type Category, type Listing, itemsLeft, onSale, pctOff, priceNow } from '../../lib/market';
 import { ago } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
 import { useRefresh } from '../../lib/useRefresh';
 
 type Sort = 'newest' | 'cheap' | 'dear';
-type Filters = { min: string; max: string; condition: 'any' | 'new' | 'used'; delivery: boolean };
-const NO_FILTERS: Filters = { min: '', max: '', condition: 'any', delivery: false };
+type Filters = { min: string; max: string; condition: 'any' | 'new' | 'used'; delivery: boolean; deals: boolean };
+const NO_FILTERS: Filters = { min: '', max: '', condition: 'any', delivery: false, deals: false };
 const TOWN_KEY = 'efuchat.marketTown';
 const ANYWHERE = 'Anywhere in Malawi';
 
@@ -27,19 +28,17 @@ export default function Market() {
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [town, setTown] = useState<string | null>(null);
   const [townOpen, setTownOpen] = useState(false);
-  const [townQ, setTownQ] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [draft, setDraft] = useState<Filters>(NO_FILTERS);
 
   // Market town: what I picked here, else the town on my profile.
   useEffect(() => {
-    AsyncStorage.getItem(TOWN_KEY).then((v) => setTown(v ?? profile?.town?.trim() ?? ANYWHERE));
+    AsyncStorage.getItem(TOWN_KEY).then((v) => setTown(v?.trim() || profile?.town?.trim() || ANYWHERE), () => setTown(profile?.town?.trim() || ANYWHERE));
   }, [profile?.town]);
   const pickTown = (t: string) => {
     setTown(t);
     setTownOpen(false);
-    setTownQ('');
     AsyncStorage.setItem(TOWN_KEY, t);
   };
 
@@ -54,7 +53,8 @@ export default function Market() {
   const match = (l: Listing, f: Filters) => {
     const min = Number(f.min.replace(/\D/g, '')) || 0;
     const max = Number(f.max.replace(/\D/g, '')) || Infinity;
-    if (l.priceMWK < min || l.priceMWK > max) return false;
+    if (priceNow(l) < min || priceNow(l) > max) return false;
+    if (f.deals && !onSale(l)) return false;
     if (f.condition === 'new' && l.condition !== 'new') return false;
     if (f.condition === 'used' && l.condition === 'new') return false;
     if (f.delivery && !l.matolaDelivery) return false;
@@ -67,15 +67,16 @@ export default function Market() {
   const inTown = (l: Listing) => everywhere || l.town.toLowerCase().includes(town!.toLowerCase());
   const shown = useMemo(() => {
     let list = searched.filter((l) => inTown(l) && match(l, filters));
-    if (sort === 'cheap') list = [...list].sort((a, b) => a.priceMWK - b.priceMWK);
-    if (sort === 'dear') list = [...list].sort((a, b) => b.priceMWK - a.priceMWK);
+    if (sort === 'cheap') list = [...list].sort((a, b) => priceNow(a) - priceNow(b));
+    if (sort === 'dear') list = [...list].sort((a, b) => priceNow(b) - priceNow(a));
     return list;
   }, [searched, filters, sort, town]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
-  const activeFilters = (filters.min ? 1 : 0) + (filters.max ? 1 : 0) + (filters.condition !== 'any' ? 1 : 0) + (filters.delivery ? 1 : 0);
+  const activeFilters = (filters.min ? 1 : 0) + (filters.max ? 1 : 0) + (filters.condition !== 'any' ? 1 : 0) + (filters.delivery ? 1 : 0) + (filters.deals ? 1 : 0);
 
   const sortLabel = { newest: 'Newest first', cheap: 'Cheapest first', dear: 'Highest price' }[sort];
-  const towns = MALAWI_TOWNS.filter((t) => !townQ.trim() || t.toLowerCase().includes(townQ.trim().toLowerCase()));
+  const townCount = (t: string) => (items ?? []).filter((l) => l.town.toLowerCase().includes(t.toLowerCase())).length;
 
   return (
     <View style={{ flex: 1 }}>
@@ -90,7 +91,7 @@ export default function Market() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' }}
             >
               <Icon name="pin" color={colors.lime} size={16} />
-              <T style={{ color: colors.lime, fontFamily: fonts.bold, fontSize: 14 }}>{`${town ?? '…'} ▾`}</T>
+              <T style={{ color: colors.lime, fontFamily: fonts.bold, fontSize: 14 }}>{`${town || ANYWHERE} ▾`}</T>
             </Pressable>
           </View>
           <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
@@ -158,6 +159,15 @@ export default function Market() {
                 <T style={{ color: '#FFFFFF', fontFamily: fonts.extrabold }}>Sell</T>
               </View>
             </Pressable>
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: filters.deals }}
+              onPress={() => setFilters({ ...filters, deals: !filters.deals })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginHorizontal: 12, marginTop: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: filters.deals ? colors.navy : '#FFFFFF', borderWidth: filters.deals ? 0 : 1, borderColor: colors.line }}
+            >
+              <Icon name="tag" color={filters.deals ? colors.lime : colors.lime600} size={18} />
+              <T style={{ fontFamily: fonts.bold, color: filters.deals ? '#FFFFFF' : colors.ink }}>{`Deals${dealCount ? ` (${dealCount})` : ''}`}</T>
+            </Pressable>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
               <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>
                 {items === null ? 'LOADING…' : `${everywhere ? 'ALL OF MALAWI' : `IN ${town!.toUpperCase()}`} · ${shown.length} ${shown.length === 1 ? 'ITEM' : 'ITEMS'}`}
@@ -220,28 +230,15 @@ export default function Market() {
       />
 
       {/* Town picker */}
-      <Modal visible={townOpen} transparent animationType="slide" onRequestClose={() => setTownOpen(false)}>
-        <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.55)' }} onPress={() => setTownOpen(false)} />
-        <View style={{ maxHeight: '75%', backgroundColor: colors.surface100, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: insets.bottom + 16, gap: 12 }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: colors.line }} />
-          <T style={{ fontFamily: fonts.extrabold, fontSize: 20 }}>Where are you shopping?</T>
-          <ScaledTextInput
-            accessibilityLabel="Type a town"
-            value={townQ}
-            onChangeText={setTownQ}
-            placeholder="Type a town or area"
-            placeholderTextColor={colors.muted}
-            onSubmitEditing={() => townQ.trim().length >= 2 && pickTown(townQ.trim())}
-            style={{ minHeight: 52, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, fontSize: 16 }}
-          />
-          <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} keyboardShouldPersistTaps="handled">
-            {[ANYWHERE, ...(profile?.town && !MALAWI_TOWNS.includes(profile.town) ? [profile.town] : []), ...towns].map((t) => (
-              <Pill key={t} label={t} on={town === t} onPress={() => pickTown(t)} />
-            ))}
-            {townQ.trim().length >= 2 && !towns.some((t) => t.toLowerCase() === townQ.trim().toLowerCase()) && <Pill label={`Use “${townQ.trim()}”`} on={false} onPress={() => pickTown(townQ.trim())} />}
-          </ScrollView>
-        </View>
-      </Modal>
+      <TownPicker
+        visible={townOpen}
+        onClose={() => setTownOpen(false)}
+        current={town ?? ANYWHERE}
+        anywhere={ANYWHERE}
+        counts={townCount}
+        total={(items ?? []).length}
+        onPick={pickTown}
+      />
 
       {/* Filters */}
       <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={() => setFilterOpen(false)}>
@@ -284,6 +281,7 @@ export default function Market() {
           <Label>MORE</Label>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pill label="Delivery available" on={draft.delivery} onPress={() => setDraft({ ...draft, delivery: !draft.delivery })} />
+            <Pill label="Deals" on={draft.deals} onPress={() => setDraft({ ...draft, deals: !draft.deals })} />
           </View>
           <Pressable
             accessibilityRole="button"
@@ -320,11 +318,13 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
 }
 
 function Card({ l, saved, onSave }: { l: Listing; saved: boolean; onSave: () => void }) {
-  const tag = l.condition === 'new' ? 'New' : l.matolaDelivery ? 'Delivery' : '';
+  const sale = onSale(l);
+  const tag = sale ? `-${pctOff(l)}%` : l.condition === 'new' ? 'New' : l.matolaDelivery ? 'Delivery' : '';
+  const left = itemsLeft(l);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${l.title}, ${mwk(l.priceMWK)}, ${l.town}`}
+      accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}${sale ? `, ${pctOff(l)} percent off` : ''}, ${l.town}`}
       onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
       style={{ flex: 1, maxWidth: '50%', backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden' }}
     >
@@ -346,7 +346,8 @@ function Card({ l, saved, onSave }: { l: Listing; saved: boolean; onSave: () => 
         </Pressable>
       </View>
       <View style={{ padding: 10, gap: 2 }}>
-        <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(l.priceMWK)}</T>
+        <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
+        {sale && <T style={{ fontSize: 13, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         <T style={{ fontSize: 14 }} numberOfLines={1}>
           {l.title}
         </T>
@@ -356,6 +357,7 @@ function Card({ l, saved, onSave }: { l: Listing; saved: boolean; onSave: () => 
             {`${l.town}${l.createdAt ? ` · ${ago(l.createdAt)}` : ''}`}
           </T>
         </View>
+        {left > 1 && left <= 5 && <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.danger }}>{`${left} left`}</T>}
       </View>
     </Pressable>
   );

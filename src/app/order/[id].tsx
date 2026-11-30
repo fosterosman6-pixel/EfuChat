@@ -6,7 +6,7 @@ import { dialog } from '../../components/Dialog';
 import { Button, Header, Icon, IconButton, T } from '../../components/ui';
 import { openDirectChat } from '../../lib/chats';
 import { mwk } from '../../lib/market';
-import { ORDER_STATUS, setOrderStatus, subscribeOrder, type Order, type OrderStatus } from '../../lib/orders';
+import { ORDER_STATUS, setOrderStatus, subscribeOrder, type Order, type OrderStatus, orderQty, orderTotal } from '../../lib/orders';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
 
@@ -74,7 +74,7 @@ export default function OrderScreen() {
           <View style={{ width: 70, height: 70, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.lime100 }}>{o.cover ? <Image source={{ uri: o.cover }} style={{ width: 70, height: 70 }} /> : null}</View>
           <View style={{ flex: 1, gap: 4 }}>
             <T style={{ fontFamily: fonts.bold }} numberOfLines={2}>{o.title}</T>
-            <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 17 }}>{mwk(o.priceMWK)}</T>
+            <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 17 }}>{orderQty(o) > 1 ? `${orderQty(o)} × ${mwk(o.priceMWK)} = ${mwk(orderTotal(o))}` : mwk(o.priceMWK)}</T>
             <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, backgroundColor: st.bg }}>
               <T style={{ fontSize: 12, fontFamily: fonts.extrabold, color: st.fg }}>{st.label}</T>
             </View>
@@ -82,7 +82,7 @@ export default function OrderScreen() {
         </View>
 
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, gap: 10 }}>
-          <Fact k="Payment" v="Pay on delivery" />
+          <Fact k="Payment" v={o.payment === 'mobile' ? 'Mobile money (Airtel Money / TNM Mpamba)' : 'Pay on delivery'} />
           <Fact k="Delivery" v={o.delivery === 'matola' ? 'Matola delivery' : 'Pick up from the seller'} />
           <Fact k={seller ? 'Buyer' : 'Seller'} v={other.name} />
           {!!o.note && <Fact k="Note" v={o.note} />}

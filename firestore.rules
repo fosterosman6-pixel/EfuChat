@@ -353,16 +353,36 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.owner == me();
     }
 
+    // Stock, discount, payment and delivery on a listing (all optional; older listings have none).
+    function sellOptionsOk(d) {
+      return (!('quantity' in d) || (d.quantity is int && d.quantity >= 0 && d.quantity <= 9999))
+        && (!('pickup' in d) || d.pickup is bool) && (!('cashPayment' in d) || d.cashPayment is bool)
+        && (!('matolaDelivery' in d) || d.matolaDelivery is bool) && (!('walletPayment' in d) || d.walletPayment is bool)
+        && (!('salePriceMWK' in d) || (d.salePriceMWK is int && d.salePriceMWK > 0 && d.salePriceMWK < d.priceMWK))
+        && (!('saleEndsAt' in d) || ('salePriceMWK' in d && d.saleEndsAt is timestamp));
+    }
+    function listingDoc(id) { return get(/databases/$(database)/documents/listings/$(id)).data; }
+    // The price a buyer pays today: the discount while it runs, else the normal price.
+    function priceToday(L) {
+      return L.get('salePriceMWK', 0) > 0 && (L.get('saleEndsAt', null) == null || L.saleEndsAt > request.time)
+        ? L.salePriceMWK : L.priceMWK;
+    }
     match /listings/{id} {
       allow read: if signedIn() && (resource.data.status in ['live', 'sold'] || isMe(resource.data.sellerUid) || isStaff());
       allow create: if active() && incoming().sellerUid == me()
         && str(incoming().title, 80) && str(incoming().description, 2000)
         && incoming().priceMWK is int && incoming().priceMWK > 0 && incoming().priceMWK <= 50000000
         && incoming().photos.size() >= 1 && incoming().photos.size() <= 6
-        && incoming().status == 'live' && incoming().views == 0 && !('boostedUntil' in incoming());
-      allow update: if isMe(resource.data.sellerUid) && resource.data.status in ['live', 'paused']
-        && onlyChanges(['title', 'description', 'priceMWK', 'photos', 'condition', 'town', 'matolaDelivery', 'walletPayment', 'status'])
-        && incoming().status in ['live', 'paused', 'sold'];
+        && incoming().status == 'live' && incoming().views == 0 && !('boostedUntil' in incoming())
+        && sellOptionsOk(incoming()) && incoming().get('quantity', 1) >= 1;
+      // The seller edits, pauses, restocks (sold back to live) and counts stock down as orders are delivered.
+      allow update: if isMe(resource.data.sellerUid) && resource.data.status in ['live', 'paused', 'sold']
+        && onlyChanges(['title', 'description', 'priceMWK', 'photos', 'condition', 'town', 'matolaDelivery', 'walletPayment',
+             'pickup', 'cashPayment', 'quantity', 'salePriceMWK', 'saleEndsAt', 'status'])
+        && incoming().status in ['live', 'paused', 'sold']
+        && incoming().priceMWK is int && incoming().priceMWK > 0 && incoming().priceMWK <= 50000000
+        && sellOptionsOk(incoming())
+        && (incoming().status == 'sold' || incoming().get('quantity', 1) >= 1);
       allow update: if isMod() && onlyChanges(['status']);
       allow delete: if isMe(resource.data.sellerUid) && resource.data.status != 'sold';
     }
@@ -373,18 +393,25 @@ service cloud.firestore {
       allow read: if signedIn() && (me() in resource.data.members || isStaff());
       allow create: if active()
         && incoming().keys().hasOnly(['listingId', 'title', 'cover', 'priceMWK', 'sellerUid', 'sellerName', 'buyerUid', 'buyerName',
-             'members', 'payment', 'delivery', 'note', 'status', 'createdAt', 'updatedAt'])
+             'members', 'payment', 'delivery', 'note', 'status', 'createdAt', 'updatedAt', 'qty'])
         && incoming().buyerUid == me() && incoming().sellerUid != me()
         && incoming().members == [me(), incoming().sellerUid]
-        && incoming().status == 'new' && incoming().payment == 'cod'
+        && incoming().status == 'new' && incoming().payment in ['cod', 'mobile']
         && incoming().delivery in ['pickup', 'matola']
+        && (!('qty' in incoming()) || (incoming().qty is int && incoming().qty >= 1
+            && incoming().qty <= listingDoc(incoming().listingId).get('quantity', 1)))
+        // only the ways of paying and delivery the seller offers
+        && (incoming().payment != 'mobile' || listingDoc(incoming().listingId).get('walletPayment', false) == true)
+        && (incoming().payment != 'cod' || listingDoc(incoming().listingId).get('cashPayment', true) == true)
+        && (incoming().delivery != 'matola' || listingDoc(incoming().listingId).get('matolaDelivery', false) == true)
+        && (incoming().delivery != 'pickup' || listingDoc(incoming().listingId).get('pickup', true) == true)
         && str(incoming().title, 80) && str(incoming().note, 300) && str(incoming().sellerName, 60) && str(incoming().buyerName, 60)
         && (!('cover' in incoming()) || (incoming().cover is string && incoming().cover.size() < 60000))
         && incoming().createdAt == request.time && incoming().updatedAt == request.time
         // must match the listing as it is now
         && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.status == 'live'
         && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.sellerUid == incoming().sellerUid
-        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.priceMWK == incoming().priceMWK;
+        && incoming().priceMWK == priceToday(listingDoc(incoming().listingId));
       allow update: if signedIn() && onlyChanges(['status', 'updatedAt']) && incoming().updatedAt == request.time
         && (
           (isMe(resource.data.sellerUid) && (

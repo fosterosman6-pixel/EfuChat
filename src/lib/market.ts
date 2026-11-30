@@ -13,6 +13,8 @@ import {
   updateDoc,
   where,
   getDocs,
+  deleteField,
+  Timestamp,
 } from '@react-native-firebase/firestore';
 import { db } from './firebase';
 import { avatarDataUri, shrinkPhoto } from './media';
@@ -34,8 +36,17 @@ export type Listing = {
   /** small square cover as a data URI, so the grid loads in one read */
   cover?: string;
   town: string;
+  /** delivery: buyer picks up (missing = yes) / matola */
+  pickup?: boolean;
   matolaDelivery: boolean;
+  /** payment: cash (missing = yes) / mobile money to the seller's Wallet number */
+  cashPayment?: boolean;
   walletPayment: boolean;
+  /** how many are left (missing = 1) */
+  quantity?: number;
+  /** discount: the lower price, and when it ends (missing = no end) */
+  salePriceMWK?: number;
+  saleEndsAt?: { toDate: () => Date } | null;
   status: 'live' | 'sold' | 'paused' | 'removed';
   views: number;
   createdAt: { toDate: () => Date } | null;
@@ -55,6 +66,36 @@ export const CATEGORIES: { id: Category | 'all'; label: string; icon: 'grid' | '
 ];
 export const CONDITION_LABEL: Record<Condition, string> = { new: 'New', like_new: 'Like new', used: 'Used' };
 export const mwk = (n: number) => `MWK ${Math.round(n).toLocaleString('en-US')}`;
+
+/** Is the discount on right now? It switches off by itself when its end time passes. */
+export function onSale(l: Pick<Listing, 'priceMWK' | 'salePriceMWK' | 'saleEndsAt'>, now = Date.now()) {
+  return !!l.salePriceMWK && l.salePriceMWK < l.priceMWK && (!l.saleEndsAt || l.saleEndsAt.toDate().getTime() > now);
+}
+/** The price a buyer pays today. */
+export const priceNow = (l: Pick<Listing, 'priceMWK' | 'salePriceMWK' | 'saleEndsAt'>) => (onSale(l) ? l.salePriceMWK! : l.priceMWK);
+export const pctOff = (l: Pick<Listing, 'priceMWK' | 'salePriceMWK' | 'saleEndsAt'>) => (onSale(l) ? Math.round((1 - l.salePriceMWK! / l.priceMWK) * 100) : 0);
+export const itemsLeft = (l: Pick<Listing, 'quantity'>) => (typeof l.quantity === 'number' ? l.quantity : 1);
+/** "Ends in 3 days" / "Ends today" */
+export function saleEndsLabel(l: Pick<Listing, 'saleEndsAt'>) {
+  if (!l.saleEndsAt) return '';
+  const days = Math.ceil((l.saleEndsAt.toDate().getTime() - Date.now()) / 86400000);
+  return days <= 1 ? 'Ends today' : `Ends in ${days} days`;
+}
+export const canPickup = (l: Pick<Listing, 'pickup'>) => l.pickup !== false;
+export const takesCash = (l: Pick<Listing, 'cashPayment'>) => l.cashPayment !== false;
+
+/** Selling options chosen on the Sell screen (and changeable later by the seller). */
+export type SellOptions = {
+  quantity: number;
+  pickup: boolean;
+  matolaDelivery: boolean;
+  cashPayment: boolean;
+  walletPayment: boolean;
+  /** 0 = no discount */
+  salePriceMWK: number;
+  /** null = no end */
+  saleEndsAt: Date | null;
+};
 
 const asListing = (d: { id: string; data: () => unknown }) => ({ id: d.id, ...(d.data() as object) }) as Listing;
 
@@ -116,7 +157,20 @@ export async function listingPhoto(id: string) {
 export type NewListing = Pick<Listing, 'title' | 'description' | 'priceMWK' | 'category' | 'condition' | 'town'>;
 
 /** Uploads the photos, then creates the listing. */
-export async function createListing(me: UserProfile, input: NewListing, photoUris: string[]) {
+function optionFields(o: SellOptions, priceMWK: number) {
+  const sale = o.salePriceMWK > 0 && o.salePriceMWK < priceMWK;
+  return {
+    quantity: Math.max(1, Math.min(9999, Math.round(o.quantity))),
+    pickup: o.pickup,
+    matolaDelivery: o.matolaDelivery,
+    cashPayment: o.cashPayment,
+    walletPayment: o.walletPayment,
+    ...(sale ? { salePriceMWK: Math.round(o.salePriceMWK) } : {}),
+    ...(sale && o.saleEndsAt ? { saleEndsAt: Timestamp.fromDate(o.saleEndsAt) } : {}),
+  };
+}
+
+export async function createListing(me: UserProfile, input: NewListing, photoUris: string[], opts: SellOptions) {
   const ids: string[] = [];
   for (const uri of photoUris.slice(0, 6)) {
     const img = await shrinkPhoto(uri);
@@ -135,13 +189,20 @@ export async function createListing(me: UserProfile, input: NewListing, photoUri
     town: input.town.trim(),
     photos: ids,
     cover,
-    matolaDelivery: false,
-    walletPayment: false,
+    ...optionFields(opts, Math.round(input.priceMWK)),
     status: 'live',
     views: 0,
     createdAt: serverTimestamp(),
   });
   return ref.id;
+}
+
+/** Change stock, discount, delivery and payment on an existing listing. Back in stock puts a sold item live again. */
+export function updateSellOptions(l: Listing, o: SellOptions) {
+  const f = optionFields(o, l.priceMWK) as Record<string, unknown>;
+  if (!('salePriceMWK' in f)) f.salePriceMWK = deleteField();
+  if (!('saleEndsAt' in f)) f.saleEndsAt = deleteField();
+  return updateDoc(doc(db, 'listings', l.id), f);
 }
 
 export const setListingStatus = (id: string, status: 'live' | 'paused') => updateDoc(doc(db, 'listings', id), { status });

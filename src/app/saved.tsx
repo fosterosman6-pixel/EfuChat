@@ -4,7 +4,7 @@ import { FlatList, Image, Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../components/Dialog';
 import { Header, Icon, T } from '../components/ui';
-import { mwk, saveListing, savedListings, type Listing } from '../lib/market';
+import { mwk, saveListing, savedListings, type Listing, priceNow } from '../lib/market';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -47,7 +47,7 @@ export default function Saved() {
               {item.cover ? <Image source={{ uri: item.cover }} style={{ width: '100%', height: '100%' }} /> : null}
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <T style={{ fontFamily: fonts.extrabold, fontSize: 17, color: colors.navy }}>{mwk(item.priceMWK)}</T>
+              <T style={{ fontFamily: fonts.extrabold, fontSize: 17, color: colors.navy }}>{mwk(priceNow(item))}</T>
               <T numberOfLines={1}>{item.title}</T>
               <T style={{ fontSize: 12, color: item.status === 'live' ? colors.muted : colors.danger }}>{item.status === 'live' ? item.town : item.status === 'sold' ? 'Sold' : 'Not on sale now'}</T>
             </View>

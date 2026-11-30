@@ -12,7 +12,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { openDirectChat, postMessage } from './chats';
 import { db } from './firebase';
-import type { Listing } from './market';
+import { itemsLeft, priceNow, type Listing } from './market';
 import type { Chat, UserProfile } from './types';
 
 export type OrderStatus = 'new' | 'accepted' | 'declined' | 'cancelled' | 'delivered';
@@ -22,7 +22,10 @@ export type Order = {
   listingId: string;
   title: string;
   cover?: string;
+  /** price of one, as it was when ordered */
   priceMWK: number;
+  /** how many (missing = 1) */
+  qty?: number;
   sellerUid: string;
   sellerName: string;
   buyerUid: string;
@@ -72,25 +75,30 @@ async function tell(me: UserProfile, otherUid: string, otherName: string, text: 
 }
 
 /** Buy now: creates an order for a live listing and tells the seller. */
-export async function placeOrder(me: UserProfile, l: Listing, opts: { delivery: Order['delivery']; note: string }) {
+export const orderQty = (o: Pick<Order, 'qty'>) => o.qty ?? 1;
+export const orderTotal = (o: Pick<Order, 'qty' | 'priceMWK'>) => orderQty(o) * o.priceMWK;
+
+export async function placeOrder(me: UserProfile, l: Listing, opts: { delivery: Order['delivery']; payment: Order['payment']; qty: number; note: string }) {
+  const qty = Math.max(1, Math.min(itemsLeft(l), Math.round(opts.qty)));
   const ref = await addDoc(collection(db, 'orders'), {
     listingId: l.id,
     title: l.title.slice(0, 80),
     ...(l.cover ? { cover: l.cover } : {}),
-    priceMWK: l.priceMWK,
+    priceMWK: priceNow(l),
+    qty,
     sellerUid: l.sellerUid,
     sellerName: l.seller.name.slice(0, 60),
     buyerUid: me.uid,
     buyerName: me.name.slice(0, 60),
     members: [me.uid, l.sellerUid],
-    payment: 'cod',
+    payment: opts.payment,
     delivery: opts.delivery,
     note: opts.note.trim().slice(0, 300),
     status: 'new',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
-  await tell(me, l.sellerUid, l.seller.name, `🛍️ New order: ${l.title}${opts.note.trim() ? `\n“${opts.note.trim().slice(0, 200)}”` : ''}\nOpen Me → My shop and orders to accept it.`);
+  await tell(me, l.sellerUid, l.seller.name, `🛍️ New order: ${qty > 1 ? `${qty} × ` : ''}${l.title}${opts.payment === 'mobile' ? ' (paying by mobile money)' : ''}${opts.note.trim() ? `\n“${opts.note.trim().slice(0, 200)}”` : ''}\nOpen Me → My shop and orders to accept it.`);
   return ref.id;
 }
 
@@ -101,10 +109,18 @@ const MESSAGES: Partial<Record<OrderStatus, (o: Order) => string>> = {
   cancelled: (o) => `Order cancelled: ${o.title}.`,
 };
 
-/** Moves an order on, and tells the other person in chat. Delivered also marks the listing as sold. */
+/** Moves an order on, and tells the other person in chat. Delivered takes the items off the stock; none left = sold out. */
 export async function setOrderStatus(me: UserProfile, o: Order, status: OrderStatus) {
   await updateDoc(doc(db, 'orders', o.id), { status, updatedAt: serverTimestamp() });
-  if (status === 'delivered') await updateDoc(doc(db, 'listings', o.listingId), { status: 'sold' }).catch(() => {});
+  if (status === 'delivered') {
+    try {
+      const s = await getDoc(doc(db, 'listings', o.listingId));
+      if (s.exists()) {
+        const left = Math.max(0, itemsLeft(s.data() as Listing) - orderQty(o));
+        await updateDoc(doc(db, 'listings', o.listingId), left > 0 ? { quantity: left } : { quantity: 0, status: 'sold' });
+      }
+    } catch {}
+  }
   const other = me.uid === o.sellerUid ? { uid: o.buyerUid, name: o.buyerName } : { uid: o.sellerUid, name: o.sellerName };
   const msg = MESSAGES[status]?.(o);
   if (msg) await tell(me, other.uid, other.name, msg);

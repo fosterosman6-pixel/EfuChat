@@ -214,6 +214,33 @@ test('listings: sellers can mark sold but cannot boost themselves', async () => 
   await assertFails(deleteDoc(doc(as(B), 'listings', 'l1')));
 });
 
+test('market: stock, discount, payment and delivery options', async () => {
+  const later = Timestamp.fromMillis(Date.now() + 86400_000);
+  const past = Timestamp.fromMillis(Date.now() - 86400_000);
+  const listing = { sellerUid: B, title: 'Fish', description: 'Chambo', priceMWK: 5000, photos: ['x'], status: 'live', views: 0, category: 'food', condition: 'new', town: 'Mangochi',
+    matolaDelivery: false, walletPayment: true, pickup: true, cashPayment: false, quantity: 3, salePriceMWK: 4500, saleEndsAt: later };
+  await assertSucceeds(setDoc(doc(as(B), 'listings', 'f1'), listing));
+  await assertFails(setDoc(doc(as(B), 'listings', 'f2'), { ...listing, salePriceMWK: 6000 }));
+  await assertFails(setDoc(doc(as(B), 'listings', 'f3'), { ...listing, quantity: 0 }));
+  const o = { listingId: 'f1', title: 'Fish', priceMWK: 4500, qty: 2, sellerUid: B, sellerName: 'Bob', buyerUid: A, buyerName: 'Alice', members: [A, B],
+    payment: 'mobile', delivery: 'pickup', note: '', status: 'new', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(as(A), 'orders', 'fo1'), o));
+  await assertFails(setDoc(doc(as(A), 'orders', 'fo2'), { ...o, priceMWK: 5000 }));     // discount is on: must pay the discount price
+  await assertFails(setDoc(doc(as(A), 'orders', 'fo3'), { ...o, qty: 4 }));             // only 3 left
+  await assertFails(setDoc(doc(as(A), 'orders', 'fo4'), { ...o, payment: 'cod' }));     // seller takes no cash
+  await assertFails(setDoc(doc(as(A), 'orders', 'fo5'), { ...o, delivery: 'matola' })); // no matola offered
+  // the seller counts stock down, sells out, then restocks
+  await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { quantity: 1 }));
+  await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { quantity: 0, status: 'sold' }));
+  await assertFails(updateDoc(doc(as(B), 'listings', 'f1'), { status: 'live' }));          // live with 0 left
+  await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { quantity: 5, status: 'live' }));
+  await assertFails(updateDoc(doc(as(A), 'listings', 'f1'), { quantity: 99 }));
+  // an ended discount: the normal price applies again
+  await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { saleEndsAt: past }));
+  await assertFails(setDoc(doc(as(A), 'orders', 'fo6'), { ...o, qty: 1 }));
+  await assertSucceeds(setDoc(doc(as(A), 'orders', 'fo7'), { ...o, qty: 1, priceMWK: 5000 }));
+});
+
 test('app flows: text story and new direct chat as the phase 1 app writes them', async () => {
   await assertSucceeds(addDoc(collection(as(A), 'stories'), {
     uid: A, name: 'Alice Banda', kind: 'text', text: 'Moni!', bg: '#1E3A78', visibleTo: 'everyone', viewers: [],

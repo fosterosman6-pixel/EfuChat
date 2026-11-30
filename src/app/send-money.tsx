@@ -22,15 +22,15 @@ type Op = Payout['operator'];
  * it records what was sent and the receiver confirms it arrived.
  */
 export default function SendMoney() {
-  const params = useLocalSearchParams<{ uid?: string; name?: string; chatId?: string }>();
+  const params = useLocalSearchParams<{ uid?: string; name?: string; chatId?: string; amount?: string; note?: string }>();
   const { profile } = useSession();
   const insets = useSafeAreaInsets();
   const [to, setTo] = useState<{ uid: string; name: string; chatId?: string } | null>(params.uid ? { uid: params.uid, name: params.name ?? 'EfuChat user', chatId: params.chatId } : null);
   const [chats, setChats] = useState<Chat[]>([]);
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(params.amount ?? '');
   const [toNumber, setToNumber] = useState('');
   const [payWith, setPayWith] = useState<Op>('airtel');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(params.note ?? '');
   const [ref, setRef] = useState('');
   const [stage, setStage] = useState<'form' | 'confirm' | 'done'>('form');
   const [error, setError] = useState('');

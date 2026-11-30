@@ -4,7 +4,7 @@ import { FlatList, Image, Pressable, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Header, Icon, IconButton, T } from '../components/ui';
 import { mwk, subscribeMyListings, type Listing } from '../lib/market';
-import { getShop, ORDER_STATUS, subscribeOrders, type Order, type Shop } from '../lib/orders';
+import { getShop, ORDER_STATUS, subscribeOrders, type Order, type Shop, orderQty, orderTotal } from '../lib/orders';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -131,8 +131,8 @@ export default function MyShop() {
             <Row
               cover={item.cover}
               title={item.title}
-              sub={`${tab === 'received' ? item.buyerName : item.sellerName} · ${item.delivery === 'matola' ? 'Matola delivery' : 'Pick up'} · Pay on delivery`}
-              price={item.priceMWK}
+              sub={`${tab === 'received' ? item.buyerName : item.sellerName} · ${orderQty(item) > 1 ? `${orderQty(item)} items · ` : ''}${item.delivery === 'matola' ? 'Matola delivery' : 'Pick up'} · ${item.payment === 'mobile' ? 'Mobile money' : 'Pay on delivery'}`}
+              price={orderTotal(item)}
               badge={ORDER_STATUS[item.status]}
               onPress={() => router.push({ pathname: '/order/[id]', params: { id: item.id } })}
             />

@@ -5,11 +5,15 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Icon, ScaledTextInput, T } from '../../components/ui';
-import { placeOrder } from '../../lib/orders';
+import { placeOrder, type Order } from '../../lib/orders';
+import { SellOptionsForm, sellOptionsValid } from '../../components/SellOptionsForm';
 import { openDirectChat } from '../../lib/chats';
 import { db } from '../../lib/firebase';
 import type { IconName } from '../../lib/icons';
-import { CONDITION_LABEL, deleteListing, listingPhoto, mwk, saveListing, setListingStatus, subscribeListing, subscribeSaved, type Listing } from '../../lib/market';
+import {
+  canPickup, CONDITION_LABEL, deleteListing, itemsLeft, listingPhoto, mwk, onSale, pctOff, priceNow, saleEndsLabel, saveListing, setListingStatus,
+  subscribeListing, subscribeSaved, takesCash, updateSellOptions, type Listing, type SellOptions,
+} from '../../lib/market';
 import { ago } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
@@ -28,7 +32,12 @@ export default function MarketItem() {
   const [seller, setSeller] = useState<UserProfile | null>(null);
   const [buyOpen, setBuyOpen] = useState(false);
   const [delivery, setDelivery] = useState<'pickup' | 'matola'>('pickup');
+  const [payment, setPayment] = useState<Order['payment']>('cod');
+  const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [edit, setEdit] = useState<SellOptions | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const me = profile?.uid ?? '';
   const mine = l?.sellerUid === me;
@@ -55,7 +64,7 @@ export default function MarketItem() {
     if (!profile || !l) return;
     try {
       const chatId = await openDirectChat(profile, { uid: l.sellerUid, name: l.seller.name });
-      router.push({ pathname: '/chat/[id]', params: { id: chatId, draft: `Hi, is "${l.title}" (${mwk(l.priceMWK)}) still available?` } });
+      router.push({ pathname: '/chat/[id]', params: { id: chatId, draft: `Hi, is "${l.title}" (${mwk(priceNow(l))}) still available?` } });
     } catch {
       dialog('Could not open chat', 'Try again.');
     }
@@ -65,10 +74,15 @@ export default function MarketItem() {
     if (!profile || !l) return;
     setOrdering(true);
     try {
-      const id = await placeOrder(profile, l, { delivery, note });
+      const id = await placeOrder(profile, l, { delivery, payment, qty, note });
       setBuyOpen(false);
       setNote('');
-      router.push({ pathname: '/order/[id]', params: { id } });
+      if (payment === 'mobile') {
+        // Pay now with Airtel Money / TNM Mpamba to the seller's Wallet number.
+        router.push({ pathname: '/send-money', params: { uid: l.sellerUid, name: l.seller.name, amount: String(qty * priceNow(l)), note: `${qty > 1 ? `${qty} × ` : ''}${l.title}`.slice(0, 120) } });
+      } else {
+        router.push({ pathname: '/order/[id]', params: { id } });
+      }
     } catch {
       dialog('Order not sent', 'This item may have just been sold or changed. Check your connection and try again.');
     } finally {
@@ -76,9 +90,38 @@ export default function MarketItem() {
     }
   }
 
+  function openEdit() {
+    if (!l) return;
+    setEdit({
+      quantity: Math.max(1, itemsLeft(l)),
+      pickup: canPickup(l),
+      matolaDelivery: !!l.matolaDelivery,
+      cashPayment: takesCash(l),
+      walletPayment: !!l.walletPayment,
+      salePriceMWK: onSale(l) ? l.salePriceMWK! : 0,
+      saleEndsAt: onSale(l) && l.saleEndsAt ? l.saleEndsAt.toDate() : null,
+    });
+    setEditOpen(true);
+  }
+
+  async function saveEdit() {
+    if (!l || !edit) return;
+    setSavingEdit(true);
+    try {
+      await updateSellOptions(l, edit);
+      if (l.status === 'sold') await setListingStatus(l.id, 'live');
+      setEditOpen(false);
+    } catch {
+      dialog('Could not save', 'Check your connection and try again.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   function manage() {
     if (!l) return;
     dialog('Your listing', undefined, [
+      { text: 'Stock, discount, payment and delivery', onPress: openEdit },
       l.status === 'live'
         ? { text: 'Pause (hide from Market)', onPress: () => setListingStatus(l.id, 'paused').catch(() => {}) }
         : { text: 'Put back on Market', onPress: () => setListingStatus(l.id, 'live').catch(() => {}) },
@@ -116,7 +159,7 @@ export default function MarketItem() {
             <Round icon="back" label="Back" onPress={() => router.back()} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {!mine && <Round icon="bookmark" label={saved ? 'Remove from saved' : 'Save'} on={saved} onPress={() => saveListing(me, l.id, !saved).catch(() => {})} />}
-              <Round icon="share" label="Share" onPress={() => Share.share({ message: `${l.title} · ${mwk(l.priceMWK)} on EfuChat Market (${l.town})` })} />
+              <Round icon="share" label="Share" onPress={() => Share.share({ message: `${l.title} · ${mwk(priceNow(l))} on EfuChat Market (${l.town})` })} />
               {mine && <Round icon="dots" label="Manage listing" onPress={manage} />}
             </View>
           </View>
@@ -130,10 +173,21 @@ export default function MarketItem() {
         <View style={{ marginTop: -20, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF', padding: 16, gap: 10 }}>
           {l.status !== 'live' && (
             <T style={{ alignSelf: 'flex-start', backgroundColor: colors.dangerTint, color: colors.danger, fontFamily: fonts.bold, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>
-              {l.status === 'sold' ? 'Sold' : 'Paused · hidden from Market'}
+              {l.status === 'sold' ? 'Sold out' : 'Paused · hidden from Market'}
             </T>
           )}
-          <T style={{ fontSize: 28, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(l.priceMWK)}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+            <T style={{ fontSize: 28, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
+            {onSale(l) && <T style={{ fontSize: 17, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
+            {onSale(l) && (
+              <T style={{ fontSize: 14, fontFamily: fonts.extrabold, color: colors.navy, backgroundColor: colors.lime, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' }}>{`-${pctOff(l)}%`}</T>
+            )}
+          </View>
+          {(onSale(l) && !!l.saleEndsAt) || l.status === 'live' ? (
+            <T style={{ fontSize: 15, fontFamily: fonts.bold, color: itemsLeft(l) <= 3 ? colors.danger : colors.lime600 }}>
+              {[l.status === 'live' ? (itemsLeft(l) === 1 ? 'Only 1 left' : `${itemsLeft(l)} left`) : '', onSale(l) ? saleEndsLabel(l) : ''].filter(Boolean).join(' · ')}
+            </T>
+          ) : null}
           <T style={{ fontSize: 20, fontFamily: fonts.bold }}>{l.title}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Icon name="pin" color={colors.muted} size={15} />
@@ -141,8 +195,8 @@ export default function MarketItem() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Fact k="Condition" v={CONDITION_LABEL[l.condition] ?? '—'} />
-            <Fact k="Delivery" v="Pick up" />
-            <Fact k="Payment" v="Cash" />
+            <Fact k="Delivery" v={[canPickup(l) ? 'Pick up' : '', l.matolaDelivery ? 'Matola' : ''].filter(Boolean).join(' · ') || 'Pick up'} />
+            <Fact k="Payment" v={[takesCash(l) ? 'Cash' : '', l.walletPayment ? 'Mobile money' : ''].filter(Boolean).join(' · ') || 'Cash'} />
           </View>
           {!!l.description && <T style={{ lineHeight: 22 }}>{l.description}</T>}
           <Pressable
@@ -170,7 +224,18 @@ export default function MarketItem() {
       {!mine && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: colors.surface100 }}>
           <Button title="Message" icon="chat" variant="outline" style={{ flex: 1 }} onPress={message} />
-          <Button title={l.status === 'live' ? 'Buy now' : 'Sold'} icon="bag" style={{ flex: 1.3 }} disabled={l.status !== 'live'} onPress={() => setBuyOpen(true)} />
+          <Button
+            title={l.status === 'live' ? 'Buy now' : 'Sold out'}
+            icon="bag"
+            style={{ flex: 1.3 }}
+            disabled={l.status !== 'live'}
+            onPress={() => {
+              setQty(1);
+              setDelivery(canPickup(l) ? 'pickup' : 'matola');
+              setPayment(takesCash(l) ? 'cod' : 'mobile');
+              setBuyOpen(true);
+            }}
+          />
         </View>
       )}
       <Modal visible={buyOpen} transparent animationType="slide" onRequestClose={() => setBuyOpen(false)}>
@@ -181,24 +246,40 @@ export default function MarketItem() {
             <View style={{ width: 60, height: 60, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.lime100 }}>{l.cover ? <Image source={{ uri: l.cover }} style={{ width: 60, height: 60 }} /> : null}</View>
             <View style={{ flex: 1 }}>
               <T style={{ fontFamily: fonts.bold }} numberOfLines={2}>{l.title}</T>
-              <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 17 }}>{mwk(l.priceMWK)}</T>
+              <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 17 }}>{`${mwk(priceNow(l))}${onSale(l) ? ` (-${pctOff(l)}%)` : ''}`}</T>
             </View>
           </View>
+          {itemsLeft(l) > 1 && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <T style={{ flex: 1, fontSize: 13, fontFamily: fonts.bold, color: colors.muted }}>{`HOW MANY? (${itemsLeft(l)} LEFT)`}</T>
+              <Pressable accessibilityRole="button" accessibilityLabel="One less" onPress={() => setQty(Math.max(1, qty - 1))} style={qtyBtn}>
+                <T style={qtyTxt}>−</T>
+              </Pressable>
+              <T style={{ fontSize: 20, fontFamily: fonts.extrabold, minWidth: 34, textAlign: 'center' }}>{qty}</T>
+              <Pressable accessibilityRole="button" accessibilityLabel="One more" onPress={() => setQty(Math.min(itemsLeft(l), qty + 1))} style={qtyBtn}>
+                <T style={qtyTxt}>+</T>
+              </Pressable>
+            </View>
+          )}
           <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted }}>HOW WILL YOU GET IT?</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {([['pickup', `Pick up in ${l.town}`], ...(l.matolaDelivery ? [['matola', 'Matola delivery']] : [])] as ['pickup' | 'matola', string][]).map(([k2, label]) => (
+            {([...(canPickup(l) ? [['pickup', `Pick up in ${l.town}`]] : []), ...(l.matolaDelivery ? [['matola', 'Matola delivery']] : [])] as ['pickup' | 'matola', string][]).map(([k2, label]) => (
               <Pressable key={k2} accessibilityRole="radio" accessibilityState={{ selected: delivery === k2 }} onPress={() => setDelivery(k2)} style={{ flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: delivery === k2 ? colors.navy : '#FFFFFF', borderWidth: delivery === k2 ? 0 : 1, borderColor: colors.line }}>
                 <T style={{ fontFamily: fonts.bold, color: delivery === k2 ? '#FFFFFF' : colors.ink, textAlign: 'center' }}>{label}</T>
               </Pressable>
             ))}
           </View>
-          <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted }}>PAYMENT</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14 }}>
-            <Icon name="wallet" color={colors.lime600} size={22} />
-            <View style={{ flex: 1 }}>
-              <T style={{ fontFamily: fonts.bold }}>Pay on delivery</T>
-              <T style={{ fontSize: 12, color: colors.muted }}>Pay the seller in cash or mobile money when you get the item</T>
-            </View>
+          <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted }}>HOW WILL YOU PAY?</T>
+          <View style={{ gap: 8 }}>
+            {([...(takesCash(l) ? [['cod', 'Cash when you get it', 'Pay the seller on pick-up or delivery']] : []), ...(l.walletPayment ? [['mobile', 'Mobile money now', 'Airtel Money or TNM Mpamba to the seller']] : [])] as [Order['payment'], string, string][]).map(([k2, t, sub]) => (
+              <Pressable key={k2} accessibilityRole="radio" accessibilityState={{ selected: payment === k2 }} onPress={() => setPayment(k2)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderRadius: 14, padding: 12, backgroundColor: payment === k2 ? colors.navy : '#FFFFFF', borderWidth: payment === k2 ? 0 : 1, borderColor: colors.line }}>
+                <Icon name="wallet" color={payment === k2 ? colors.lime : colors.lime600} size={22} />
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: fonts.bold, color: payment === k2 ? '#FFFFFF' : colors.ink }}>{t}</T>
+                  <T style={{ fontSize: 13, color: payment === k2 ? colors.soft : colors.muted }}>{sub}</T>
+                </View>
+              </Pressable>
+            ))}
           </View>
           <ScaledTextInput
             accessibilityLabel="Note to the seller"
@@ -210,12 +291,28 @@ export default function MarketItem() {
             multiline
             style={{ minHeight: 52, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 }}
           />
-          <Button title={ordering ? 'Sending order…' : `Order for ${mwk(l.priceMWK)}`} icon="bag" onPress={order} loading={ordering} />
+          <Button title={ordering ? 'Sending order…' : `${payment === 'mobile' ? 'Order and pay' : 'Order for'} ${mwk(qty * priceNow(l))}`} icon="bag" onPress={order} loading={ordering} />
+        </View>
+      </Modal>
+      <Modal visible={editOpen} transparent animationType="slide" onRequestClose={() => setEditOpen(false)}>
+        <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.55)' }} onPress={() => setEditOpen(false)} />
+        <View style={{ maxHeight: '88%', backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: colors.line, marginBottom: 8 }} />
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
+            <T style={{ fontSize: 20, fontFamily: fonts.extrabold }}>Stock, discount, payment and delivery</T>
+            {!!edit && <SellOptionsForm uid={me} priceMWK={l.priceMWK} value={edit} onChange={setEdit} />}
+          </ScrollView>
+          <View style={{ paddingHorizontal: 16 }}>
+            <Button title={savingEdit ? 'Saving…' : l.status === 'sold' ? 'Save and put back on Market' : 'Save'} onPress={saveEdit} loading={savingEdit} disabled={!edit || !sellOptionsValid(edit, l.priceMWK)} />
+          </View>
         </View>
       </Modal>
     </View>
   );
 }
+
+const qtyBtn = { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' } as const;
+const qtyTxt = { color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold, lineHeight: 28 } as const;
 
 function Round({ icon, label, onPress, on }: { icon: IconName; label: string; onPress: () => void; on?: boolean }) {
   return (
