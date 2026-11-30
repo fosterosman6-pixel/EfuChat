@@ -17,6 +17,7 @@ import {
   Timestamp,
 } from '@react-native-firebase/firestore';
 import { db } from './firebase';
+import { File, Paths } from 'expo-file-system';
 import { avatarDataUri, shrinkPhoto } from './media';
 import type { UserProfile } from './types';
 
@@ -205,7 +206,48 @@ export function updateSellOptions(l: Listing, o: SellOptions) {
   return updateDoc(doc(db, 'listings', l.id), f);
 }
 
-export const setListingStatus = (id: string, status: 'live' | 'paused') => updateDoc(doc(db, 'listings', id), { status });
+export const setListingStatus = (id: string, status: 'live' | 'paused' | 'sold') => updateDoc(doc(db, 'listings', id), { status });
+/** A photo on the edit screen: one already saved (id) or a new one from the phone (uri). */
+export type EditPhoto = { id?: string; uri: string };
+
+/** Saves every change to my listing: details, photos (new ones uploaded, removed ones deleted) and selling options. */
+export async function saveListingEdit(me: UserProfile, l: Listing, input: Omit<NewListing, 'category'> & { category?: Category }, photos: EditPhoto[], opts: SellOptions) {
+  const ids: string[] = [];
+  for (const p of photos.slice(0, 6)) {
+    if (p.id) ids.push(p.id);
+    else {
+      const img = await shrinkPhoto(p.uri);
+      const ref = await addDoc(collection(db, 'listingMedia'), { owner: me.uid, data: img.base64, createdAt: serverTimestamp() });
+      ids.push(ref.id);
+    }
+  }
+  const data: Record<string, unknown> = {
+    title: input.title.trim(),
+    description: input.description.trim(),
+    priceMWK: Math.round(input.priceMWK),
+    condition: input.condition,
+    town: input.town.trim(),
+    photos: ids,
+  };
+  if (ids[0] !== l.photos[0]) {
+    // New first photo: make a new small cover from it.
+    let uri = photos[0].uri;
+    if (photos[0].id) {
+      const f = new File(Paths.cache, `cover-${photos[0].id}.jpg`);
+      f.create({ overwrite: true });
+      await f.write(uri.replace(/^data:image\/\w+;base64,/, ''), { encoding: 'base64' });
+      uri = f.uri;
+    }
+    data.cover = await avatarDataUri(uri);
+  }
+  const opt = optionFields(opts, Math.round(input.priceMWK)) as Record<string, unknown>;
+  if (!('salePriceMWK' in opt)) opt.salePriceMWK = deleteField();
+  if (!('saleEndsAt' in opt)) opt.saleEndsAt = deleteField();
+  await updateDoc(doc(db, 'listings', l.id), { ...data, ...opt, ...(l.status === 'sold' ? { status: 'live' } : {}) });
+  // Remove the photos that were taken out.
+  await Promise.all(l.photos.filter((id) => !ids.includes(id)).map((id) => deleteDoc(doc(db, 'listingMedia', id)).catch(() => {})));
+}
+
 export const updateListing = (id: string, data: Partial<Pick<Listing, 'title' | 'description' | 'priceMWK' | 'condition' | 'town'>>) => updateDoc(doc(db, 'listings', id), data);
 
 export async function deleteListing(l: Listing) {

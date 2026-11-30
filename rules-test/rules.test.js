@@ -239,10 +239,15 @@ test('market: stock, discount, payment and delivery options', async () => {
   await assertFails(updateDoc(doc(as(B), 'listings', 'f1'), { status: 'live' }));          // live with 0 left
   await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { quantity: 5, status: 'live' }));
   await assertFails(updateDoc(doc(as(A), 'listings', 'f1'), { quantity: 99 }));
+  // the seller edits the details; strangers cannot, and the photos must stay 1 to 6
+  await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { title: 'Fresh chambo', priceMWK: 6000, description: 'Caught today', cover: 'data:image/jpeg;base64,AAAA', photos: ['x', 'y'] }));
+  await assertFails(updateDoc(doc(as(B), 'listings', 'f1'), { photos: [] }));
+  await assertFails(updateDoc(doc(as(B), 'listings', 'f1'), { title: '' }));
+  await assertFails(updateDoc(doc(as(B), 'listings', 'f1'), { sellerUid: A }));
   // an ended discount: the normal price applies again
   await assertSucceeds(updateDoc(doc(as(B), 'listings', 'f1'), { saleEndsAt: past }));
   await assertFails(setDoc(doc(as(A), 'orders', 'fo6'), { ...o, qty: 1 }));
-  await assertSucceeds(setDoc(doc(as(A), 'orders', 'fo7'), { ...o, qty: 1, priceMWK: 5000 }));
+  await assertSucceeds(setDoc(doc(as(A), 'orders', 'fo7'), { ...o, title: 'Fresh chambo', qty: 1, priceMWK: 6000 }));
 });
 
 test('app flows: text story and new direct chat as the phase 1 app writes them', async () => {

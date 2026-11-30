@@ -98,17 +98,17 @@ export default function MarketItem() {
       matolaDelivery: !!l.matolaDelivery,
       cashPayment: takesCash(l),
       walletPayment: !!l.walletPayment,
-      salePriceMWK: onSale(l) ? l.salePriceMWK! : 0,
+      salePriceMWK: onSale(l) ? l.salePriceMWK! : Math.round((l.priceMWK * 0.9) / 10) * 10,
       saleEndsAt: onSale(l) && l.saleEndsAt ? l.saleEndsAt.toDate() : null,
     });
     setEditOpen(true);
   }
 
-  async function saveEdit() {
+  async function saveEdit(remove = false) {
     if (!l || !edit) return;
     setSavingEdit(true);
     try {
-      await updateSellOptions(l, edit);
+      await updateSellOptions(l, remove ? { ...edit, salePriceMWK: 0, saleEndsAt: null } : edit);
       if (l.status === 'sold') await setListingStatus(l.id, 'live');
       setEditOpen(false);
     } catch {
@@ -121,7 +121,8 @@ export default function MarketItem() {
   function manage() {
     if (!l) return;
     dialog('Your listing', undefined, [
-      { text: 'Stock, discount, payment and delivery', onPress: openEdit },
+      { text: 'Edit item', onPress: () => router.push({ pathname: '/sell', params: { id: l.id } }) },
+      ...(l.status !== 'sold' ? [{ text: 'Mark as sold', onPress: () => setListingStatus(l.id, 'sold').catch(() => dialog('Could not update', 'Try again.')) }] : []),
       l.status === 'live'
         ? { text: 'Pause (hide from Market)', onPress: () => setListingStatus(l.id, 'paused').catch(() => {}) }
         : { text: 'Put back on Market', onPress: () => setListingStatus(l.id, 'live').catch(() => {}) },
@@ -221,6 +222,12 @@ export default function MarketItem() {
         </View>
       </ScrollView>
 
+      {mine && (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: colors.surface100 }}>
+          <Button title="Edit item" icon="edit" variant="outline" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/sell', params: { id: l.id } })} />
+          <Button title={onSale(l) ? `Discount -${pctOff(l)}%` : 'Discount'} icon="tag" style={{ flex: 1 }} onPress={openEdit} />
+        </View>
+      )}
       {!mine && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, padding: 12, paddingBottom: insets.bottom + 12, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderColor: colors.surface100 }}>
           <Button title="Message" icon="chat" variant="outline" style={{ flex: 1 }} onPress={message} />
@@ -299,11 +306,19 @@ export default function MarketItem() {
         <View style={{ maxHeight: '88%', backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: insets.bottom + 12 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: colors.line, marginBottom: 8 }} />
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, gap: 14, paddingBottom: 12 }}>
-            <T style={{ fontSize: 20, fontFamily: fonts.extrabold }}>Stock, discount, payment and delivery</T>
-            {!!edit && <SellOptionsForm uid={me} priceMWK={l.priceMWK} value={edit} onChange={setEdit} />}
+            <T style={{ fontSize: 22, fontFamily: fonts.extrabold }}>Discount</T>
+            {!!edit && <SellOptionsForm uid={me} priceMWK={l.priceMWK} value={edit} onChange={setEdit} part="discount" />}
+            <T style={{ fontSize: 14, color: colors.muted }}>The normal price comes back by itself when the discount ends.</T>
           </ScrollView>
-          <View style={{ paddingHorizontal: 16 }}>
-            <Button title={savingEdit ? 'Saving…' : l.status === 'sold' ? 'Save and put back on Market' : 'Save'} onPress={saveEdit} loading={savingEdit} disabled={!edit || !sellOptionsValid(edit, l.priceMWK)} />
+          <View style={{ paddingHorizontal: 16, flexDirection: 'row', gap: 10 }}>
+            {onSale(l) && <Button title="Remove" variant="outline" style={{ flex: 1 }} onPress={() => saveEdit(true)} disabled={savingEdit} />}
+            <Button
+              title={savingEdit ? 'Saving…' : onSale(l) ? 'Save discount' : 'Start discount'}
+              style={{ flex: 1 }}
+              onPress={() => saveEdit()}
+              loading={savingEdit}
+              disabled={!edit || !edit.salePriceMWK || !sellOptionsValid(edit, l.priceMWK)}
+            />
           </View>
         </View>
       </Modal>

@@ -377,9 +377,12 @@ service cloud.firestore {
         && sellOptionsOk(incoming()) && incoming().get('quantity', 1) >= 1;
       // The seller edits, pauses, restocks (sold back to live) and counts stock down as orders are delivered.
       allow update: if isMe(resource.data.sellerUid) && resource.data.status in ['live', 'paused', 'sold']
-        && onlyChanges(['title', 'description', 'priceMWK', 'photos', 'condition', 'town', 'matolaDelivery', 'walletPayment',
+        && onlyChanges(['title', 'description', 'priceMWK', 'photos', 'cover', 'condition', 'town', 'matolaDelivery', 'walletPayment',
              'pickup', 'cashPayment', 'quantity', 'salePriceMWK', 'saleEndsAt', 'status'])
         && incoming().status in ['live', 'paused', 'sold']
+        && str(incoming().title, 80) && incoming().title.size() >= 2 && str(incoming().description, 2000)
+        && incoming().photos is list && incoming().photos.size() >= 1 && incoming().photos.size() <= 6
+        && (!('cover' in incoming()) || (incoming().cover is string && incoming().cover.size() <= 200000))
         && incoming().priceMWK is int && incoming().priceMWK > 0 && incoming().priceMWK <= 50000000
         && sellOptionsOk(incoming())
         && (incoming().status == 'sold' || incoming().get('quantity', 1) >= 1);

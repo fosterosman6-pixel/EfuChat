@@ -26,7 +26,7 @@ const ENDS: { label: string; days: number | null }[] = [
 const label = { fontSize: 12, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 } as const;
 
 /** Quantity, discount, how buyers pay and delivery. Used on Sell an item and on the seller's item page. */
-export function SellOptionsForm({ uid, priceMWK, value, onChange }: { uid: string; priceMWK: number; value: SellOptions; onChange: (v: SellOptions) => void }) {
+export function SellOptionsForm({ uid, priceMWK, value, onChange, part = 'all' }: { uid: string; priceMWK: number; value: SellOptions; onChange: (v: SellOptions) => void; part?: 'all' | 'discount' }) {
   const [payout, setPayout] = useState<Payout | null | undefined>(undefined);
   const [own, setOwn] = useState(false);
   const [endDays, setEndDays] = useState<number | null>(() => (value.saleEndsAt ? Math.max(1, Math.ceil((value.saleEndsAt.getTime() - Date.now()) / 86400000)) : null));
@@ -51,7 +51,7 @@ export function SellOptionsForm({ uid, priceMWK, value, onChange }: { uid: strin
   return (
     <View style={{ gap: 16 }}>
       {/* Quantity */}
-      <View style={{ gap: 8 }}>
+      {part === 'all' && <View style={{ gap: 8 }}>
         <T style={label}>QUANTITY AVAILABLE</T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Step icon="minus" label="One less" onPress={() => set({ quantity: Math.max(1, value.quantity - 1) })} />
@@ -65,7 +65,7 @@ export function SellOptionsForm({ uid, priceMWK, value, onChange }: { uid: strin
           <Step icon="plus" label="One more" onPress={() => set({ quantity: Math.min(9999, value.quantity + 1) })} />
           <T style={{ flex: 1, fontSize: 14, color: colors.muted }}>{value.quantity === 1 ? 'Just one' : `${value.quantity} in stock`}</T>
         </View>
-      </View>
+      </View>}
 
       {/* Discount */}
       <View style={{ gap: 10 }}>
@@ -125,6 +125,7 @@ export function SellOptionsForm({ uid, priceMWK, value, onChange }: { uid: strin
         )}
       </View>
 
+      {part === 'all' && <>
       {/* Payment */}
       <View style={{ gap: 8 }}>
         <T style={label}>HOW BUYERS PAY</T>
@@ -145,6 +146,7 @@ export function SellOptionsForm({ uid, priceMWK, value, onChange }: { uid: strin
         <Check on={value.matolaDelivery} title="Matola delivery" sub="Buyer books a matola in EfuLogistix" onPress={() => set({ matolaDelivery: !value.matolaDelivery })} />
         {!value.pickup && !value.matolaDelivery && <T style={{ color: colors.danger, fontSize: 13 }}>Choose at least one way to get the item.</T>}
       </View>
+      </>}
     </View>
   );
 }

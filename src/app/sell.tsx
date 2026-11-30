@@ -1,12 +1,14 @@
 import { dialog } from '../components/Dialog';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { doc, getDoc } from '@react-native-firebase/firestore';
+import { db } from '../lib/firebase';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Header, Icon, T, ScaledTextInput } from '../components/ui';
 import { DEFAULT_SELL_OPTIONS, SellOptionsForm, sellOptionsValid } from '../components/SellOptionsForm';
-import { CATEGORIES, createListing, type Category, type Condition, type SellOptions } from '../lib/market';
+import { canPickup, CATEGORIES, createListing, itemsLeft, listingPhoto, onSale, saveListingEdit, takesCash, type Category, type Condition, type EditPhoto, type Listing, type SellOptions } from '../lib/market';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -19,7 +21,10 @@ const CONDITIONS: { id: Condition; label: string }[] = [
 export default function Sell() {
   const { profile } = useSession();
   const insets = useSafeAreaInsets();
-  const [photos, setPhotos] = useState<string[]>([]);
+  /** With an id this screen edits my existing listing. */
+  const { id: editId } = useLocalSearchParams<{ id?: string }>();
+  const [editing, setEditing] = useState<Listing | null>(null);
+  const [photos, setPhotos] = useState<EditPhoto[]>([]);
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
@@ -28,6 +33,33 @@ export default function Sell() {
   const [description, setDescription] = useState('');
   const [opts, setOpts] = useState<SellOptions>(DEFAULT_SELL_OPTIONS);
   const [busy, setBusy] = useState(false);
+
+  // Edit mode: load the listing and its photos into the form.
+  useEffect(() => {
+    if (!editId) return;
+    getDoc(doc(db, 'listings', editId)).then(async (snap) => {
+      if (!snap.exists()) return;
+      const l = { id: snap.id, ...snap.data() } as Listing;
+      setEditing(l);
+      setTitle(l.title);
+      setPrice(String(l.priceMWK));
+      setCategory(l.category);
+      setCondition(l.condition);
+      setTown(l.town);
+      setDescription(l.description ?? '');
+      setOpts({
+        quantity: Math.max(1, itemsLeft(l)),
+        pickup: canPickup(l),
+        matolaDelivery: !!l.matolaDelivery,
+        cashPayment: takesCash(l),
+        walletPayment: !!l.walletPayment,
+        salePriceMWK: onSale(l) ? l.salePriceMWK! : 0,
+        saleEndsAt: onSale(l) && l.saleEndsAt ? l.saleEndsAt.toDate() : null,
+      });
+      const loaded = await Promise.all(l.photos.map(async (pid) => ({ id: pid, uri: await listingPhoto(pid).catch(() => '') })));
+      setPhotos(loaded.filter((p) => p.uri));
+    }, () => dialog('Could not open', 'Check your connection and try again.'));
+  }, [editId]);
 
   const priceNum = Number(price.replace(/[^\d]/g, ''));
   const ready = photos.length > 0 && title.trim().length >= 3 && priceNum > 0 && !!category && town.trim().length >= 2 && sellOptionsValid(opts, priceNum);
@@ -40,17 +72,22 @@ export default function Sell() {
       source === 'camera'
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: room, quality: 0.8 });
-    if (!res.canceled) setPhotos([...photos, ...res.assets.map((a) => a.uri)].slice(0, 6));
+    if (!res.canceled) setPhotos([...photos, ...res.assets.map((a) => ({ uri: a.uri }))].slice(0, 6));
   }
 
   async function post() {
     if (!profile || !ready || !category) return;
     setBusy(true);
     try {
-      const id = await createListing(profile, { title, description, priceMWK: priceNum, category, condition, town }, photos, opts);
+      if (editing) {
+        await saveListingEdit(profile, editing, { title, description, priceMWK: priceNum, condition, town }, photos, opts);
+        router.back();
+        return;
+      }
+      const id = await createListing(profile, { title, description, priceMWK: priceNum, category, condition, town }, photos.map((p) => p.uri), opts);
       router.replace({ pathname: '/market/[id]', params: { id } });
     } catch (e) {
-      dialog('Could not post', e instanceof Error ? e.message : 'Check your connection and try again.');
+      dialog(editing ? 'Could not save' : 'Could not post', e instanceof Error ? e.message : 'Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -58,14 +95,14 @@ export default function Sell() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      <Header title="Sell an item" onBack={() => router.back()} />
+      <Header title={editId ? 'Edit item' : 'Sell an item'} onBack={() => router.back()} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }}>
         <View style={{ gap: 8 }}>
           <T style={label}>{`PHOTOS · ${photos.length} OF 6`}</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-            {photos.map((u, i) => (
-              <Pressable key={u} accessibilityLabel={`Photo ${i + 1}, tap to remove`} onPress={() => setPhotos(photos.filter((p) => p !== u))}>
-                <Image source={{ uri: u }} style={{ width: 84, height: 84, borderRadius: 14 }} />
+            {photos.map((p, i) => (
+              <Pressable key={p.id ?? p.uri} accessibilityLabel={`Photo ${i + 1}, tap to remove`} onPress={() => (photos.length > 1 || !editing ? setPhotos(photos.filter((x) => x !== p)) : dialog('Keep one photo', 'An item needs at least one photo. Add another first.'))}>
+                <Image source={{ uri: p.uri }} style={{ width: 84, height: 84, borderRadius: 14 }} />
                 <View style={{ position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(10,34,83,0.8)', alignItems: 'center', justifyContent: 'center' }}>
                   <Icon name="close" color="#FFFFFF" size={12} />
                 </View>
@@ -95,14 +132,14 @@ export default function Sell() {
         <Input label="TITLE" value={title} onChange={(v) => setTitle(v.slice(0, 80))} placeholder="e.g. 3-seater sofa" />
         <Input label="PRICE (MWK)" value={price ? Number(price.replace(/[^\d]/g, '') || 0).toLocaleString('en-US') : ''} onChange={(v) => setPrice(v.replace(/[^\d]/g, '').slice(0, 8))} placeholder="e.g. 220,000" numeric />
 
-        <View style={{ gap: 8 }}>
+        {!editId && <View style={{ gap: 8 }}>
           <T style={label}>CATEGORY</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
               <Chip key={c.id} label={c.label} on={category === c.id} onPress={() => setCategory(c.id as Category)} />
             ))}
           </View>
-        </View>
+        </View>}
 
         <View style={{ gap: 8 }}>
           <T style={label}>CONDITION</T>
@@ -119,7 +156,7 @@ export default function Sell() {
         {!!profile && <SellOptionsForm uid={profile.uid} priceMWK={priceNum} value={opts} onChange={setOpts} />}
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
-        <Button title={busy ? 'Posting…' : 'Post to Market'} onPress={post} loading={busy} disabled={!ready} />
+        <Button title={editId ? (busy ? 'Saving…' : 'Save changes') : busy ? 'Posting…' : 'Post to Market'} onPress={post} loading={busy} disabled={!ready || (!!editId && !editing)} />
       </View>
     </KeyboardAvoidingView>
   );
