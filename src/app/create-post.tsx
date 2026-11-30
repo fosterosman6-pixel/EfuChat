@@ -56,7 +56,7 @@ export default function CreatePost() {
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar name={profile?.name ?? 'Me'} size={44} />
+          <Avatar name={profile?.name ?? 'Me'} size={44} uri={profile?.photoURL} />
           <View style={{ gap: 4 }}>
             <T style={{ fontFamily: fonts.bold }}>{profile?.name}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.navy, borderRadius: 999, paddingHorizontal: 10, height: 26, alignSelf: 'flex-start' }}>

@@ -124,7 +124,7 @@ export default function NewGroup() {
           </Card>
           <SectionLabel>{`${picked.length + 1} MEMBERS`}</SectionLabel>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16 }}>
-            <Avatar name={profile?.name ?? 'Me'} size={44} rounded={14} />
+            <Avatar name={profile?.name ?? 'Me'} size={44} rounded={14} uri={profile?.photoURL} />
             {picked.map((p) => (
               <Avatar key={p.uid} name={p.name} size={44} rounded={14} />
             ))}

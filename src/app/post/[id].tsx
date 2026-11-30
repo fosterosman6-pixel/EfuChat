@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostCard } from '../../components/PostCard';
-import { Avatar, Header, Icon, T, ScaledTextInput } from '../../components/ui';
+import { Header, Icon, T, ScaledTextInput } from '../../components/ui';
 import { UserAvatar } from '../../components/UserAvatar';
 import { addComment, ago, deleteComment, subscribeComments, subscribePost } from '../../lib/posts';
 import { useSession } from '../../lib/session';
@@ -83,7 +83,7 @@ export default function PostScreen() {
             </Pressable>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Avatar name={profile?.name ?? 'Me'} size={40} rounded={12} />
+            <UserAvatar uid={profile?.uid} name={profile?.name ?? 'Me'} size={44} rounded={999} uri={profile?.photoURL} />
             <ScaledTextInput
               accessibilityLabel="Write a comment"
               value={text}
