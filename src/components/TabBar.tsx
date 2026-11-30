@@ -32,7 +32,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
           const tab = TABS[route.name];
           if (!tab) return [];
           const focused = state.index === i;
-          const col = focused ? '#FFFFFF' : colors.soft;
+          const col = focused ? colors.lime : colors.soft;
           const item = (
             <Pressable
               key={route.key}
