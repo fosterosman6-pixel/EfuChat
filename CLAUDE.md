@@ -58,6 +58,9 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 ## Accessibility (30 Nov 2026)
 - `src/lib/reduceMotion.ts` (`useReduceMotion`): the typing dots and the ringing pulse stop when the phone's reduce-motion setting is on. Icon buttons already carry labels and 48px tap areas. Typecheck has one older error in `src/app/(tabs)/_layout.tsx` (implicit any); not touched. Not tried on a phone.
 
+## Security review (30 Nov 2026)
+- Rules, Worker and secrets were reviewed: Firestore rules limit order changes to the seller or buyer at the right step and lock profile fields; the Worker checks Firebase sign-in, chat membership and call ownership, caps transfers, and compares the CRM key in constant time; no key is committed. Added: a cap of 50 reels per person in the Worker (`REEL_MAX_PER_USER`, tested in `token-worker/test-reels.mjs`; merged, NOT deployed yet: deploy the Worker when told). Still open: `/notify` and `/token` have no per-person rate limit (add a Cloudflare rate-limiting rule), `payouts/{uid}` mobile numbers are readable by any signed-in user, Android API key in `google-services.json` should be restricted to the app in the Google console, `npm audit` 11 issues unchanged.
+
 ## Done means
 0. Run `docs/DEPLOY_CHECKLIST.md` before any deployment.
 1. Typecheck (app and functions) passes and the rules tests pass.

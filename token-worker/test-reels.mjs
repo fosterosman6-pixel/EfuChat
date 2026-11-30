@@ -32,6 +32,7 @@ const REELS = {
   },
   async put(k, body, o) { const buf = Buffer.from(await new Response(body).arrayBuffer()); store.set(k, { data: buf, meta: o.httpMetadata }); return { size: buf.length }; },
   async delete(k) { store.delete(k); },
+  async list(o) { return { objects: [...store.keys()].filter((k) => k.startsWith(o.prefix)).slice(0, o.limit).map((key) => ({ key })) }; },
 };
 const env = { REELS, FIREBASE_PROJECT_ID: 'proj' };
 const call = (path, init = {}) => worker.fetch(new Request('https://w.test' + path, init), env);
@@ -67,6 +68,13 @@ assert.strictEqual((await call(url, { method: 'DELETE', headers: { authorization
 assert.strictEqual(store.size, 1);
 assert.strictEqual((await call(url, { method: 'DELETE', headers: { authorization: 'Bearer ' + A } })).status, 200);
 assert.strictEqual(store.size, 0);
+// one person cannot upload without limit
+for (let i = 0; i < 50; i++) store.set(`reels/userAAAAAAAA1/fill${i}.mp4`, { data: Buffer.from([1]), meta: {} });
+r = await call('/reel/up', { method: 'PUT', headers: { authorization: 'Bearer ' + A, 'content-type': 'video/mp4', 'content-length': String(video.length) }, body: video });
+assert.strictEqual(r.status, 429);
+r = await call('/reel/up', { method: 'PUT', headers: { authorization: 'Bearer ' + B, 'content-type': 'video/mp4', 'content-length': String(video.length) }, body: video });
+assert.strictEqual(r.status, 200); // another person is not blocked
+store.clear();
 // reels are off until the bucket is bound
 const none = await worker.fetch(new Request('https://w.test' + url), { FIREBASE_PROJECT_ID: 'proj' });
 assert.strictEqual(none.status, 503);
