@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Wordmark } from '../../components/Logo';
 import { PostCard } from '../../components/PostCard';
-import { StoriesRow } from '../../components/StoriesRow';
-import { Button, Header, Icon, IconButton, T } from '../../components/ui';
+import { ReelsStrip } from '../../components/ReelsStrip';
+import { StoryCards } from '../../components/StoriesRow';
+import { UserAvatar } from '../../components/UserAvatar';
+import { Button, Icon, IconButton, T } from '../../components/ui';
 import { setFollowing, useBlocked, useFollowing } from '../../lib/follows';
 import { usePeople } from '../../lib/usePeople';
 import { Feed, subscribeFeed } from '../../lib/posts';
@@ -15,6 +18,7 @@ import type { Post } from '../../lib/types';
 
 export default function Home() {
   const { profile } = useSession();
+  const insets = useSafeAreaInsets();
   const following = useFollowing();
   const blocked = useBlocked();
   const [feed, setFeed] = useState<Feed>('For you');
@@ -37,74 +41,92 @@ export default function Home() {
         ? 'Add your town in Me to see posts from people near you.'
         : 'No posts yet. Be the first: tap + and choose Post.';
 
+  const first = (profile?.name ?? '').split(' ')[0];
+
   return (
-    <View style={{ flex: 1 }}>
-      <Header>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8 }}>
+    <View style={{ flex: 1, backgroundColor: '#E4E8EF' }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
             <Wordmark size={24} />
           </View>
+          <IconButton name="search" label="Search posts, people and topics" onPress={() => router.push('/explore')} />
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
         </View>
-        <Pressable
-          accessibilityRole="search"
-          accessibilityLabel="Search posts, people and topics"
-          onPress={() => router.push('/explore')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, marginHorizontal: 8, marginTop: 6, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#FFFFFF' }}
-        >
-          <Icon name="search" color={colors.muted} size={20} />
-          <T style={{ flex: 1, color: colors.muted, fontSize: 16 }} numberOfLines={1}>Search posts, people, topics…</T>
-        </Pressable>
-        <StoriesRow />
-      </Header>
-
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+          {(['For you', 'Following', 'Near me'] as const).map((f) => {
+            const on = f === feed;
+            return (
+              <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setFeed(f)} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }}>
+                <T numberOfLines={1} fit style={{ fontSize: 17, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
+                  {f}
+                </T>
+                <View style={{ alignSelf: 'stretch', height: 3, backgroundColor: on ? colors.lime : 'transparent' }} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       <FlatList
         data={posts ?? []}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 16, gap: 10 }}
+        contentContainerStyle={{ paddingBottom: 16, gap: 8 }}
         refreshControl={<RefreshControl refreshing={posts === null} onRefresh={() => setRefreshKey((k) => k + 1)} tintColor={colors.navy} />}
         ListHeaderComponent={
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 2 }}>
-            {(['For you', 'Reels', 'Following', 'Near me'] as const).map((f) => {
-              const on = f === feed;
-              return (
-                <Pressable
-                  key={f}
-                  accessibilityRole={f === 'Reels' ? 'button' : 'tab'}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => (f === 'Reels' ? router.push('/reels') : setFeed(f))}
-                  style={{ flex: 1, alignItems: 'center', gap: 6, paddingTop: 6 }}
-                >
-                  <T
-                    numberOfLines={1}
-                    fit
-                    style={{ fontSize: 17, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? colors.ink : colors.muted }}
-                  >
-                    {f}
+          <View style={{ gap: 8 }}>
+            <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingTop: 12 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Write a post" onPress={() => router.push('/create-post')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {profile && <UserAvatar uid={profile.uid} name={profile.name} size={44} rounded={999} uri={profile.photoURL} />}
+                <View style={{ flex: 1, minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.line }}>
+                  <T style={{ color: colors.muted, fontSize: 16 }} numberOfLines={1}>
+                    {first ? `What's on your mind, ${first}?` : "What's on your mind?"}
                   </T>
-                  <View style={{ width: '70%', height: 3, borderRadius: 999, backgroundColor: on ? colors.lime : 'transparent' }} />
-                </Pressable>
-              );
-            })}
+                </View>
+              </Pressable>
+              <View style={{ flexDirection: 'row', marginTop: 10, borderTopWidth: 1, borderColor: colors.surface100 }}>
+                <Quick icon="edit" label="Post" onPress={() => router.push('/create-post')} />
+                <Quick icon="video" label="Reel" onPress={() => router.push('/create-reel')} />
+                <Quick icon="store" label="Sell" onPress={() => router.push('/sell')} />
+              </View>
+            </View>
+            <View style={{ backgroundColor: '#FFFFFF', paddingVertical: 12 }}>
+              <StoryCards />
+            </View>
           </View>
         }
         ListEmptyComponent={
           posts === null ? undefined : (
-            <View style={{ alignItems: 'center', gap: 14, paddingTop: 40, paddingHorizontal: 24 }}>
-              <T style={{ textAlign: 'center', color: colors.muted, lineHeight: 21 }}>{empty}</T>
-              {feed === 'For you' && <Button title="Write a post" icon="edit" onPress={() => router.push('/create-post')} style={{ alignSelf: 'stretch' }} />}
+            <View style={{ gap: 8 }}>
+              <View style={{ alignItems: 'center', gap: 14, paddingVertical: 32, paddingHorizontal: 24, backgroundColor: '#FFFFFF' }}>
+                <T style={{ textAlign: 'center', color: colors.muted, lineHeight: 21 }}>{empty}</T>
+                {feed === 'For you' && <Button title="Write a post" icon="edit" onPress={() => router.push('/create-post')} style={{ alignSelf: 'stretch' }} />}
+              </View>
+              {feed === 'For you' && <ReelsStrip refreshKey={refreshKey} />}
             </View>
           )
         }
-        renderItem={({ item }) => (
-          <PostCard
-            post={item}
-            photo={people[item.uid]?.photoURL}
-            following={followSet.has(item.uid)}
-            onFollow={profile && item.uid !== profile.uid ? () => setFollowing(profile.uid, item.uid, true).catch(() => {}) : undefined}
-          />
+        renderItem={({ item, index }) => (
+          <View style={{ gap: 8 }}>
+            <PostCard
+              flat
+              post={item}
+              photo={people[item.uid]?.photoURL}
+              following={followSet.has(item.uid)}
+              onFollow={profile && item.uid !== profile.uid ? () => setFollowing(profile.uid, item.uid, true).catch(() => {}) : undefined}
+            />
+            {feed === 'For you' && index === Math.min(1, (posts?.length ?? 1) - 1) && <ReelsStrip refreshKey={refreshKey} />}
+          </View>
         )}
       />
     </View>
+  );
+}
+
+function Quick({ icon, label, onPress }: { icon: 'edit' | 'video' | 'store'; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46 }}>
+      <Icon name={icon} color={icon === 'video' ? colors.danger : icon === 'store' ? colors.lime600 : colors.navy700} size={20} />
+      <T style={{ fontSize: 15, fontFamily: fonts.bold }}>{label}</T>
+    </Pressable>
   );
 }

@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { colors, fonts } from '../lib/theme';
+import { Avatar, Icon, T } from './ui';
 import { useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
-import { StoryGroup, subscribeStories } from '../lib/stories';
+import { StoryGroup, storyTextColor, subscribeStories } from '../lib/stories';
 import { usePeople } from '../lib/usePeople';
 import { MyStoryRing, StoryRing } from './StoryRing';
 
@@ -43,6 +45,76 @@ export function StoriesRow() {
           onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
         />
       ))}
+    </ScrollView>
+  );
+}
+
+/** Facebook-style tall story cards: "Your story" first, then one card per person with live stories. */
+export function StoryCards() {
+  const { t } = useLang();
+  const { user, profile } = useSession();
+  const groups = useStoryGroups();
+  const mine = groups.find((g) => g.uid === user?.uid);
+  const others = groups.filter((g) => g.uid !== user?.uid);
+  const people = usePeople(others.map((g) => g.uid));
+  const W = 104;
+  const H = 176;
+
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={mine ? 'Your story' : 'Add to your story'}
+        onPress={() => (mine && user ? router.push({ pathname: '/story/[uid]', params: { uid: user.uid } }) : router.push('/new-story'))}
+        style={{ width: W, height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line }}
+      >
+        <View style={{ height: 112, backgroundColor: colors.navy700, alignItems: 'center', justifyContent: 'center' }}>
+          {profile?.photoURL ? (
+            <Image source={{ uri: profile.photoURL }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+          ) : (
+            <Avatar name={profile?.name ?? 'Me'} size={64} rounded={999} />
+          )}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add to your story"
+          onPress={() => router.push('/new-story')}
+          hitSlop={8}
+          style={{ position: 'absolute', top: 94, alignSelf: 'center', width: 38, height: 38, borderRadius: 19, backgroundColor: colors.lime, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="plus" color={colors.navy} size={20} />
+        </Pressable>
+        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 }}>
+          <T style={{ fontFamily: fonts.bold, fontSize: 14, textAlign: 'center' }} numberOfLines={1} fit>
+            {t('yourStory')}
+          </T>
+        </View>
+      </Pressable>
+      {others.map((g) => {
+        const last = g.stories[g.stories.length - 1];
+        const bg = last?.bg || colors.navy700;
+        return (
+          <Pressable
+            key={g.uid}
+            accessibilityRole="button"
+            accessibilityLabel={`Story from ${g.name}${g.seen ? '' : ', new'}`}
+            onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
+            style={{ width: W, height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: bg, padding: 8, justifyContent: 'space-between' }}
+          >
+            <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 3, borderColor: g.seen ? colors.soft : colors.lime, padding: 2, backgroundColor: bg }}>
+              <Avatar name={g.name} size={32} rounded={999} uri={people[g.uid]?.photoURL} />
+            </View>
+            {!!last?.text && (
+              <T style={{ color: storyTextColor(bg), fontSize: 14, fontFamily: fonts.bold, textAlign: 'center' }} numberOfLines={3}>
+                {last.text}
+              </T>
+            )}
+            <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }} numberOfLines={1} fit>
+              {g.name.split(' ')[0]}
+            </T>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }

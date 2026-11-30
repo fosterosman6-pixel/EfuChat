@@ -94,7 +94,7 @@ function Poll({ post, me }: { post: Post; me: string }) {
   );
 }
 
-export function PostCard({ post, onOpen = true, photo, following, onFollow }: { post: Post; onOpen?: boolean; photo?: string | null; following?: boolean; onFollow?: () => void }) {
+export function PostCard({ post, onOpen = true, photo, following, onFollow, flat }: { post: Post; onOpen?: boolean; photo?: string | null; following?: boolean; onFollow?: () => void; /** edge to edge, like Facebook */ flat?: boolean }) {
   const [followed, setFollowed] = useState(false);
   const { user, profile } = useSession();
   const me = user?.uid ?? '';
@@ -151,7 +151,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
   const open = () => onOpen && router.push({ pathname: '/post/[id]', params: { id: post.id } });
 
   return (
-    <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, paddingBottom: 4, gap: 10, ...(post.sponsored ? { borderWidth: 2, borderColor: colors.lime } : {}) }}>
+    <View style={{ backgroundColor: '#FFFFFF', borderRadius: flat ? 0 : 18, padding: 12, paddingBottom: 4, gap: 10, ...(post.sponsored ? { borderWidth: 2, borderColor: colors.lime } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })}>
           <UserAvatar uid={post.uid} name={post.author.name} size={46} uri={photo} />
@@ -189,7 +189,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
         {post.text ? <RichText text={post.text} /> : null}
       </Pressable>
       {post.kind === 'poll' && post.poll && <Poll post={post} me={me} />}
-      {post.kind === 'reel' && !!post.media?.[0]?.path && <ReelPreview post={post} />}
+      {post.kind === 'reel' && !!post.media?.[0]?.path && <ReelPreview post={post} flat={flat} />}
       {own && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Seen by ${views ?? 0}. Show who saw it`} onPress={openViewers} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
           <Icon name="person" color={colors.lime600} size={16} />
@@ -197,15 +197,32 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
         </Pressable>
       )}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
-        <Action icon="heart" label={`${counts.likes} ${counts.likes === 1 ? 'Like' : 'Likes'}`} color={liked ? colors.danger : colors.ink} bg={liked ? colors.dangerTint : colors.surface100} a11y={liked ? 'Unlike' : 'Like'} onPress={toggleLike} />
-        <Action icon="comment" label={counts.comments ? `${counts.comments}` : 'Comment'} a11y="Comments" onPress={open} />
+      {(counts.likes > 0 || counts.comments > 0) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {counts.likes > 0 && (
+              <>
+                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="heart" color="#FFFFFF" size={13} />
+                </View>
+                <T style={{ fontSize: 15, color: colors.muted }}>{counts.likes.toLocaleString('en-US')}</T>
+              </>
+            )}
+          </View>
+          {counts.comments > 0 && (
+            <Pressable accessibilityRole="button" onPress={open} hitSlop={6}>
+              <T style={{ fontSize: 15, color: colors.muted }}>{`${counts.comments} ${counts.comments === 1 ? 'comment' : 'comments'}`}</T>
+            </Pressable>
+          )}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: colors.surface100, paddingVertical: 2 }}>
+        <Action icon="heart" label="Like" color={liked ? colors.danger : colors.ink} a11y={liked ? 'Unlike' : 'Like'} onPress={toggleLike} />
+        <Action icon="comment" label="Comment" a11y="Comments" onPress={open} />
         {!own && (
           <Action
             icon="wallet"
             label="Tip"
-            color={colors.navy}
-            bg={colors.lime100}
             a11y={`Send ${post.author.name} a tip`}
             onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your post' } })}
           />
@@ -246,8 +263,8 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
 /** Reel covers already made this session (post id → picture). */
 const reelCovers = new Map<string, string | null>();
 
-/** A reel in the feed: a picture from the video with a play button; tap to watch it in Reels. */
-function ReelPreview({ post }: { post: Post }) {
+/** A picture from a reel's video, made once per session. undefined = still loading, null = none. */
+export function useReelCover(post: Post) {
   const [cover, setCover] = useState<string | null | undefined>(reelCovers.get(post.id));
   useEffect(() => {
     if (reelCovers.has(post.id)) return;
@@ -271,12 +288,18 @@ function ReelPreview({ post }: { post: Post }) {
       live = false;
     };
   }, [post.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return cover;
+}
+
+/** A reel in the feed: a picture from the video with a play button; tap to watch it in Reels. */
+function ReelPreview({ post, flat }: { post: Post; flat?: boolean }) {
+  const cover = useReelCover(post);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Watch ${post.author.name}'s reel`}
       onPress={() => router.push({ pathname: '/reels', params: { start: post.id } })}
-      style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
+      style={{ height: flat ? 340 : 300, borderRadius: flat ? 0 : 16, marginHorizontal: flat ? -12 : 0, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
     >
       {cover ? <Image source={{ uri: cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : cover === undefined ? <ActivityIndicator color={colors.lime} /> : null}
       <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(10,34,83,0.7)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
@@ -290,11 +313,14 @@ function ReelPreview({ post }: { post: Post }) {
   );
 }
 
-function Action({ icon, label, color = colors.ink, bg = colors.surface100, a11y, onPress }: { icon: 'heart' | 'comment' | 'wallet' | 'share'; label: string; color?: string; bg?: string; a11y: string; onPress: () => void }) {
+function Action({ icon, label, color = colors.ink, a11y, onPress }: { icon: 'heart' | 'comment' | 'wallet' | 'share'; label: string; color?: string; a11y: string; onPress: () => void }) {
+  const tint = icon === 'heart' && color === colors.danger ? colors.danger : icon === 'wallet' ? colors.lime600 : colors.muted;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, borderRadius: 999, backgroundColor: bg }}>
-      <Icon name={icon} color={icon === 'heart' && color === colors.danger ? colors.danger : icon === 'wallet' ? colors.lime600 : colors.muted} size={19} />
-      <T style={{ fontSize: 15, fontFamily: fonts.bold, color }}>{label}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46 }}>
+      <Icon name={icon} color={tint} size={20} />
+      <T style={{ fontSize: 15, fontFamily: fonts.bold, color }} numberOfLines={1} fit>
+        {label}
+      </T>
     </Pressable>
   );
 }

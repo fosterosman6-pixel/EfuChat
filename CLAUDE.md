@@ -63,3 +63,12 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 
 ## Keep this file current
 Update this file in the same commit whenever a folder, rule, test or known problem changes.
+
+## Home layout (Facebook/TikTok style, 30 Nov 2026)
+Checklist item 28 answers, written before building:
+- Who: every signed-in user; Home is the first tab.
+- Empty: no stories → only the "Your story" card; no reels → the Reels strip is hidden; no posts → the old empty message plus "Write a post", and the Reels strip under it on For you.
+- Failure/slow: pull to refresh reloads posts and reels; a reel that fails to load is hidden; a reel cover that fails shows a plain navy tile; story cards are drawn from the story colour, so no picture is needed.
+- Not allowed: blocked people are filtered out of posts and reels; story reading is limited by firestore.rules. No new writes, so no rule change.
+- Quick buttons are Post, Reel and Sell. "Photo" from the mockup became "Post" because photo posts are not built yet (create-post shows Photo as "soon").
+- Pieces: `StoryCards` (src/components/StoriesRow.tsx), `ReelsStrip` (src/components/ReelsStrip.tsx), `PostCard flat` with the counts line and the Like / Comment / Tip / Share row. Chats still uses the round `StoriesRow`.
