@@ -373,6 +373,7 @@ async function payStatus(env, origin, uid, id) {
 
 // ---------- Reels: video files kept in the R2 bucket bound as env.REELS ----------
 const REEL_MAX_BYTES = 100 * 1024 * 1024;
+const REEL_MAX_PER_USER = 50; // one person cannot fill the free bucket
 const REEL_TYPES = ['video/mp4', 'video/quicktime', 'video/3gpp', 'video/webm'];
 const REEL_KEY = /^reels\/([A-Za-z0-9]{6,64})\/([A-Za-z0-9_-]{1,64}\.(?:mp4|mov|3gp|webm))$/;
 const reelHeaders = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, range', 'access-control-allow-methods': 'GET, PUT, DELETE', 'access-control-expose-headers': 'content-range, accept-ranges, content-length' };
@@ -410,6 +411,8 @@ async function reelWrite(request, env, uid, pathname) {
     if (!REEL_TYPES.includes(type)) return json({ error: 'only video files are allowed' }, 415);
     const len = Number(request.headers.get('content-length') || 0);
     if (!len || len > REEL_MAX_BYTES) return json({ error: 'video must be under 100 MB' }, 413);
+    const mine = await env.REELS.list({ prefix: `reels/${uid}/`, limit: REEL_MAX_PER_USER });
+    if (mine.objects.length >= REEL_MAX_PER_USER) return json({ error: `You have ${REEL_MAX_PER_USER} reels. Delete one to add another.` }, 429);
     const ext = type === 'video/quicktime' ? 'mov' : type === 'video/3gpp' ? '3gp' : type === 'video/webm' ? 'webm' : 'mp4';
     const rnd = crypto.getRandomValues(new Uint8Array(9)).reduce((a, b) => a + b.toString(36).padStart(2, '0'), '');
     const key = `reels/${uid}/${Date.now().toString(36)}${rnd}.${ext}`;
