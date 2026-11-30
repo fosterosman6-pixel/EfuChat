@@ -85,3 +85,10 @@ Item 28 answers: same users and data as before, no new writes or rules. Empty st
 - Chat: QR scan + new chat in the bar; search, chips and `StoriesRow light` on white; chats are a flat list with dividers. The greeting line was dropped.
 - Me: QR in the bar; white profile card (photo opens the viewer, counts, View my profile / Edit profile); shortcuts are a compact 2×2; the "Edit profile" row in YOU was removed because the button replaces it. Settings cards are unchanged.
 - Market: Sell / Town / Filters / Sort / Deals chips scroll sideways and never cut off; categories are chips; the "Sell something today" banner was replaced by the Sell chip; cards are edge to edge with the heart on the photo.
+
+## Photo and video stories (30 Nov 2026)
+- The + on stories asks Camera, Gallery or Text. Photo/video gets a full-screen preview with a caption (max 280) before posting.
+- Photos: shrunk with `shrinkPhoto`, stored base64 in `storyMedia/{id}` (owner, data, createdAt); the story has `photo: id`. Videos (max 60 s): uploaded with `uploadVideo` (same Worker bucket as reels) and the story has `video: 'reels/{uid}/{file}'`. Media stories use bg '#000000' and `text` is the caption.
+- Rules: stories now have a fixed field list and the photo/video fields are checked (own video path only); `storyMedia` like `listingMedia`. Test "photo and video stories" (38 tests pass). Old app builds still post text stories (same fields).
+- Known gap: when a story expires after 24 h its picture/video file is not removed (only on Delete). Story videos share the Worker's 50-videos-per-person cap with reels, so old story videos count against it until a cleanup job removes them. The app shows the Worker's cap message.
+- Rollback for the rules: `git checkout d34b3ad -- firestore.rules` and run "Deploy database".

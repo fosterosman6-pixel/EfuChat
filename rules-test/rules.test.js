@@ -528,3 +528,20 @@ test('groups: invite links (admin makes it; a newcomer may add only themselves w
   await assertSucceeds(deleteDoc(doc(as(A), 'chats', 'gi', 'invites', 'i1')));
   await assertFails(updateDoc(doc(as(B), 'chats', 'gi'), { members: arrayUnion(B), [`names.${B}`]: 'B', [`unread.${B}`]: 0, joinVia: 'i1' }));
 });
+
+test('photo and video stories: own picture or own video file only', async () => {
+  const exp = () => Timestamp.fromMillis(Date.now() + 23 * 3600_000);
+  const story = (uid, extra) => addDoc(collection(as(uid), 'stories'), { uid, name: 'Alice Banda', text: 'Sunset', bg: '#000000', visibleTo: 'everyone', createdAt: serverTimestamp(), expiresAt: exp(), viewers: [], ...extra });
+  const pic = await addDoc(collection(as(A), 'storyMedia'), { owner: A, data: 'abc', createdAt: serverTimestamp() });
+  await assertSucceeds(story(A, { kind: 'image', photo: pic.id }));
+  await assertSucceeds(story(A, { kind: 'video', video: `reels/${A}/k1x9.mp4` }));
+  await assertFails(story(A, { kind: 'video', video: `reels/${B}/k1x9.mp4` }), 'someone else\'s video');
+  await assertFails(story(A, { kind: 'video', video: `reels/${A}/x.html` }), 'not a video file');
+  await assertFails(story(A, { kind: 'image' }), 'photo story without a picture');
+  await assertFails(story(A, { kind: 'image', photo: pic.id, video: `reels/${A}/k1x9.mp4` }), 'both at once');
+  await assertFails(story(A, { kind: 'text', photo: pic.id }), 'text story with a picture');
+  await assertFails(story(A, { kind: 'image', photo: pic.id, extra: 1 }), 'unknown field');
+  await assertFails(addDoc(collection(as(A), 'storyMedia'), { owner: B, data: 'abc', createdAt: serverTimestamp() }), 'picture as someone else');
+  await assertFails(deleteDoc(doc(as(B), 'storyMedia', pic.id)), 'deleting someone else\'s picture');
+  await assertSucceeds(deleteDoc(doc(as(A), 'storyMedia', pic.id)));
+});

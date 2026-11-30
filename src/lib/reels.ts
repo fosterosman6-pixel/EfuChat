@@ -47,11 +47,11 @@ export async function deleteMyReelFiles(uid: string) {
   }
 }
 
-/** Uploads the video, then publishes the reel. `onProgress` gets 0 to 1. */
-export async function createReel(me: UserProfile, uri: string, caption: string, onProgress?: (p: number) => void) {
+/** Uploads a video file (reels and video stories); returns its `reels/{uid}/{file}` path. `onProgress` gets 0 to 1. */
+export async function uploadVideo(me: UserProfile, uri: string, onProgress?: (p: number) => void) {
   const user = getAuth().currentUser;
   if (!user || user.uid !== me.uid) throw new Error('Not signed in');
-  if (!WORKER) throw new Error('Reels are not set up yet');
+  if (!WORKER) throw new Error('Videos are not set up yet');
   const res = await new File(uri).upload(`${WORKER}/reel/up`, {
     httpMethod: 'PUT',
     uploadType: UploadType.BINARY_CONTENT,
@@ -60,7 +60,12 @@ export async function createReel(me: UserProfile, uri: string, caption: string, 
   });
   const up = (() => { try { return JSON.parse(res.body) as { path?: string; error?: string }; } catch { return {} as { path?: string; error?: string }; } })();
   if (res.status !== 200 || !up.path) throw new Error(up.error ?? `Upload failed (${res.status})`);
-  const path = up.path;
+  return up.path;
+}
+
+/** Uploads the video, then publishes the reel. `onProgress` gets 0 to 1. */
+export async function createReel(me: UserProfile, uri: string, caption: string, onProgress?: (p: number) => void) {
+  const path = await uploadVideo(me, uri, onProgress);
   const text = caption.trim().slice(0, 2000);
   const ref = await addDoc(collection(db, 'posts'), {
     uid: me.uid,

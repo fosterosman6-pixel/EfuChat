@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import type { Story } from '../lib/types';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { colors, fonts } from '../lib/theme';
 import { Avatar, Icon, T } from './ui';
 import { useLang } from '../lib/i18n';
 import { useSession } from '../lib/session';
-import { StoryGroup, storyTextColor, subscribeStories } from '../lib/stories';
+import { StoryGroup, storyPhoto, storyTextColor, subscribeStories } from '../lib/stories';
 import { usePeople } from '../lib/usePeople';
 import { MyStoryRing, StoryRing } from './StoryRing';
 
@@ -103,15 +104,16 @@ export function StoryCards() {
             onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
             style={{ width: W, height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: bg, padding: 8, justifyContent: 'space-between' }}
           >
+            <CardPhoto story={last} />
             <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 3, borderColor: g.seen ? colors.soft : colors.lime, padding: 2, backgroundColor: bg }}>
               <Avatar name={g.name} size={32} rounded={999} uri={people[g.uid]?.photoURL} />
             </View>
-            {!!last?.text && (
+            {!!last?.text && last.kind === 'text' && (
               <T style={{ color: storyTextColor(bg), fontSize: 14, fontFamily: fonts.bold, textAlign: 'center' }} numberOfLines={3}>
                 {last.text}
               </T>
             )}
-            <T style={{ color: storyTextColor(bg), fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1} fit>
+            <T style={{ color: last?.kind === 'text' ? storyTextColor(bg) : '#FFFFFF', fontSize: 15, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: last?.kind === 'text' ? 0 : 4 }} numberOfLines={1} fit>
               {g.name.split(' ')[0]}
             </T>
           </Pressable>
@@ -119,4 +121,21 @@ export function StoryCards() {
       })}
     </ScrollView>
   );
+}
+
+/** Behind a photo story's card: its picture. Video stories show a play mark. */
+function CardPhoto({ story }: { story?: Story }) {
+  const [uri, setUri] = useState<string | null>(null);
+  useEffect(() => {
+    if (story?.kind === 'image' && story.photo) storyPhoto(story.photo).then(setUri, () => {});
+  }, [story?.kind, story?.photo]);
+  if (story?.kind === 'video') {
+    return (
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.navy }}>
+        <Icon name="play" color="#FFFFFF" size={34} />
+      </View>
+    );
+  }
+  if (!uri) return null;
+  return <Image source={{ uri }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />;
 }

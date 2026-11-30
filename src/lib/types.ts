@@ -107,8 +107,13 @@ export type Story = {
   uid: string;
   name: string;
   kind: 'text' | 'image' | 'video';
+  /** the words of a text story, or the caption of a photo or video story */
   text: string;
   bg: string;
+  /** photo stories: id of the picture in storyMedia */
+  photo?: string;
+  /** video stories: `reels/{uid}/{file}` in the video bucket */
+  video?: string;
   createdAt: Ts | null;
   expiresAt: Ts;
   viewers?: string[];

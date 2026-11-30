@@ -262,8 +262,13 @@ service cloud.firestore {
       allow get: if signedIn() && !blockedBy(resource.data.uid);
       allow list: if signedIn();
       allow create: if active() && incoming().uid == me()
+        && incoming().keys().hasOnly(['uid', 'name', 'kind', 'text', 'bg', 'photo', 'video', 'visibleTo', 'createdAt', 'expiresAt', 'viewers'])
         && incoming().kind in ['text', 'image', 'video']
         && (!('text' in incoming()) || str(incoming().text, 280))
+        // a photo story points at its picture in storyMedia; a video story at its own file in the video bucket
+        && (incoming().kind != 'image' || (incoming().photo is string && incoming().photo.size() <= 40 && !('video' in incoming())))
+        && (incoming().kind != 'video' || (incoming().video is string && incoming().video.matches('^reels/' + me() + '/[A-Za-z0-9_-]+[.](mp4|mov|3gp|webm)$') && !('photo' in incoming())))
+        && (incoming().kind != 'text' || (!('photo' in incoming()) && !('video' in incoming())))
         && incoming().viewers.size() == 0
         && incoming().expiresAt <= now() + duration.value(25, 'h');
       // Viewers add only themselves; each person sets only their own reaction.
@@ -345,6 +350,15 @@ service cloud.firestore {
 
     // ---------- market ----------
     // Listing photos (base64, free plan). Anyone signed in can view; only the owner adds or removes.
+    // Photo story pictures (base64, like listing photos); only the owner can add or remove one.
+    match /storyMedia/{id} {
+      allow get: if signedIn();
+      allow create: if active() && incoming().owner == me()
+        && incoming().keys().hasOnly(['owner', 'data', 'createdAt'])
+        && incoming().data is string && incoming().data.size() <= 700000;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+
     match /listingMedia/{id} {
       allow get: if signedIn();
       allow create: if active() && incoming().owner == me()

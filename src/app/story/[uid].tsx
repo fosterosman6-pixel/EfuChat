@@ -1,7 +1,8 @@
 import { doc, getDoc } from '@react-native-firebase/firestore';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../../components/Dialog';
 import { useStoryGroups } from '../../components/StoriesRow';
@@ -9,9 +10,10 @@ import { Avatar, Icon, IconButton, ScaledTextInput, T } from '../../components/u
 import { shortTime } from '../../lib/chats';
 import { db } from '../../lib/firebase';
 import { useSession } from '../../lib/session';
-import { deleteStory, markStorySeen, replyToStory, STORY_REACTIONS, storyTextColor } from '../../lib/stories';
+import { reelUrl } from '../../lib/reels';
+import { deleteStory, markStorySeen, replyToStory, STORY_REACTIONS, storyPhoto, storyTextColor } from '../../lib/stories';
 import { colors, fonts } from '../../lib/theme';
-import type { UserProfile } from '../../lib/types';
+import type { Story, UserProfile } from '../../lib/types';
 
 const DURATION = 6000;
 
@@ -31,10 +33,13 @@ export default function StoryViewer() {
   const [progress, setProgress] = useState(0);
   const [photo, setPhoto] = useState<string | undefined>();
   const [people, setPeople] = useState<Record<string, UserProfile>>({});
+  const [videoMs, setVideoMs] = useState(0);
   const started = useRef(Date.now());
   const paused = held || typing || viewersOpen;
 
   const story = group?.stories[index];
+  // A video story lasts as long as its video (up to 60 s; 15 s until the length is known).
+  const length = story?.kind === 'video' ? videoMs || 15000 : DURATION;
   const mine = !!group && group.uid === user?.uid;
 
   useEffect(() => {
@@ -50,18 +55,19 @@ export default function StoryViewer() {
     started.current = Date.now();
     setProgress(0);
     setSent('');
+    setVideoMs(0);
   }, [story?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!story || paused) return;
-    started.current = Date.now() - progress * DURATION;
+    started.current = Date.now() - progress * length;
     const id = setInterval(() => {
-      const p = (Date.now() - started.current) / DURATION;
+      const p = (Date.now() - started.current) / length;
       if (p >= 1) next();
       else setProgress(p);
     }, 50);
     return () => clearInterval(id);
-  }, [story?.id, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [story?.id, paused, length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Names and photos of the people who saw my story.
   const viewerKey = mine ? (story?.viewers ?? []).join(',') : '';
@@ -151,9 +157,20 @@ export default function StoryViewer() {
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <Pressable accessibilityLabel="Previous story" style={{ flex: 1 }} onPress={prev} onLongPress={() => setHeld(true)} onPressOut={() => held && setHeld(false)} />
         <Pressable accessibilityLabel="Next story" style={{ flex: 2 }} onPress={next} onLongPress={() => setHeld(true)} onPressOut={() => held && setHeld(false)} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 32 }}>
-          <T style={{ color: fg, fontSize: 30, lineHeight: 40, fontFamily: fonts.extrabold, textAlign: 'center' }}>{story.text}</T>
-        </View>
+        {story.kind === 'text' ? (
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 32 }}>
+            <T style={{ color: fg, fontSize: 30, lineHeight: 40, fontFamily: fonts.extrabold, textAlign: 'center' }}>{story.text}</T>
+          </View>
+        ) : (
+          <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+            <StoryMedia key={story.id} story={story} paused={paused} onLength={setVideoMs} />
+            {!!story.text && (
+              <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, alignItems: 'center' }}>
+                <T style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 25, fontFamily: fonts.bold, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6 }}>{story.text}</T>
+              </View>
+            )}
+          </View>
+        )}
       </View>
 
       {mine ? (
@@ -234,5 +251,50 @@ export default function StoryViewer() {
         </View>
       </Modal>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The picture or video of a photo or video story, filling the space. */
+function StoryMedia({ story, paused, onLength }: { story: Story; paused: boolean; onLength: (ms: number) => void }) {
+  const [uri, setUri] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const load = story.kind === 'image' && story.photo ? storyPhoto(story.photo) : story.kind === 'video' && story.video ? reelUrl(story.video) : Promise.reject(new Error('no media'));
+    load.then(setUri, () => setFailed(true));
+  }, [story]);
+  const player = useVideoPlayer(story.kind === 'video' && uri ? { uri } : null, (p) => {
+    p.loop = false;
+  });
+  useEffect(() => {
+    if (story.kind !== 'video' || !uri) return;
+    const sub = player.addListener('statusChange', ({ status }) => {
+      if (status === 'readyToPlay' && player.duration > 0) onLength(Math.min(60, player.duration) * 1000);
+    });
+    return () => sub.remove();
+  }, [player, uri, story.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (story.kind !== 'video' || !uri) return;
+    if (paused) player.pause();
+    else player.play();
+  }, [paused, uri, player, story.kind]);
+
+  if (failed) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <T style={{ color: '#FFFFFF', fontSize: 16 }}>This story could not load.</T>
+      </View>
+    );
+  }
+  if (!uri) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.lime} size="large" />
+      </View>
+    );
+  }
+  return story.kind === 'image' ? (
+    <Image source={{ uri }} style={{ flex: 1 }} resizeMode="contain" />
+  ) : (
+    <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls={false} />
   );
 }
