@@ -229,9 +229,9 @@ function Circle({ icon, label, onPress, dim }: { icon: IconName; label: string; 
 }
 
 function Btn({ icon, label, onPress, on, bg, disabled, big }: { icon: IconName; label: string; onPress: () => void; on?: boolean; bg?: string; disabled?: boolean; big?: boolean }) {
-  const size = big ? 78 : 66;
+  const size = big ? 76 : 60;
   return (
-    <View style={{ alignItems: 'center', gap: 8, width: 92, opacity: disabled ? 0.4 : 1 }}>
+    <View style={{ flex: 1, maxWidth: 104, alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1 }}>
       <Pressable
         accessibilityRole={on === undefined ? 'button' : 'switch'}
         accessibilityLabel={label}

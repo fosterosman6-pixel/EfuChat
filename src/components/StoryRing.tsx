@@ -8,7 +8,7 @@ export function StoryRing({ name, seen, onPress, label, uri }: { name: string; s
       <View style={{ width: 62, height: 62, borderRadius: 999, borderWidth: 3, borderColor: seen ? colors.muted : colors.lime, padding: 3 }}>
         <Avatar name={name} size={50} rounded={999} uri={uri} />
       </View>
-      <T style={{ fontSize: 13, color: '#E3E8F2' }} numberOfLines={1} fit>
+      <T style={{ fontSize: 14, color: '#E3E8F2' }} numberOfLines={1} fit>
         {label}
       </T>
     </Pressable>
@@ -31,7 +31,7 @@ export function MyStoryRing({ label, name, uri, hasStories, onView, onAdd }: { l
           <Icon name="plus" color={colors.navy} size={14} />
         </Pressable>
       </View>
-      <T style={{ fontSize: 13, color: '#FFFFFF', fontFamily: fonts.bold }} numberOfLines={1} fit>
+      <T style={{ fontSize: 14, color: '#FFFFFF', fontFamily: fonts.bold }} numberOfLines={1} fit>
         {label}
       </T>
     </Pressable>
@@ -44,7 +44,7 @@ export function AddStoryRing({ label, onPress }: { label: string; onPress: () =>
       <View style={{ width: 62, height: 62, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="plus" color={colors.lime} size={26} />
       </View>
-      <T style={{ fontSize: 13, color: '#FFFFFF', fontFamily: fonts.bold }} numberOfLines={1} fit>
+      <T style={{ fontSize: 14, color: '#FFFFFF', fontFamily: fonts.bold }} numberOfLines={1} fit>
         {label}
       </T>
     </Pressable>

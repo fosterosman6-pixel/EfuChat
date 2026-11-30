@@ -109,7 +109,7 @@ export function StoryCards() {
                 {last.text}
               </T>
             )}
-            <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }} numberOfLines={1} fit>
+            <T style={{ color: storyTextColor(bg), fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1} fit>
               {g.name.split(' ')[0]}
             </T>
           </Pressable>

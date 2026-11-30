@@ -70,7 +70,7 @@ function Poll({ post, me }: { post: Post; me: string }) {
               });
             }}
             style={{
-              height: 40,
+              height: 46,
               borderRadius: 10,
               backgroundColor: colors.surface100,
               overflow: 'hidden',
@@ -81,13 +81,13 @@ function Poll({ post, me }: { post: Post; me: string }) {
           >
             {showResults && <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: chosen ? '#D5EBA0' : colors.greyTint }} />}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-              <T style={{ fontFamily: fonts.bold, fontSize: 14 }}>{o}</T>
-              {showResults && <T style={{ fontFamily: fonts.bold, fontSize: 13 }}>{pct}%</T>}
+              <T style={{ fontFamily: fonts.bold, fontSize: 15 }}>{o}</T>
+              {showResults && <T style={{ fontFamily: fonts.bold, fontSize: 15 }}>{pct}%</T>}
             </View>
           </Pressable>
         );
       })}
-      <T style={{ fontSize: 12, color: colors.muted }}>
+      <T style={{ fontSize: 14, color: colors.muted }}>
         {total.toLocaleString('en-US')} votes · {ended ? 'Poll closed' : `${hoursLeft} hours left`}
       </T>
     </View>
@@ -163,7 +163,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
             </T>
             {post.author.verified && <Icon name="verified" color={colors.lime600} size={16} />}
           </View>
-          <T style={{ fontSize: 12, color: colors.muted }}>
+          <T style={{ fontSize: 14, color: colors.muted }}>
             {post.sponsored ? 'Sponsored' : `${post.author.handle ? `@${post.author.handle} · ` : ''}${ago(post.createdAt)}`}
           </T>
         </View>
@@ -175,12 +175,12 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
               setFollowed(true);
               onFollow();
             }}
-            style={{ minHeight: 38, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: colors.lime600 }}
+            style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5, borderColor: colors.lime600 }}
           >
             <T style={{ fontFamily: fonts.bold, color: colors.lime600, fontSize: 15 }}>Follow</T>
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={more} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={more} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="dots" color={colors.muted} size={20} />
         </Pressable>
       </View>
@@ -193,7 +193,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
       {own && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Seen by ${views ?? 0}. Show who saw it`} onPress={openViewers} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
           <Icon name="person" color={colors.lime600} size={16} />
-          <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.lime600 }}>{views === null ? 'Seen by …' : `Seen by ${views} · see who`}</T>
+          <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.lime600 }}>{views === null ? 'Seen by …' : `Seen by ${views} · see who`}</T>
         </Pressable>
       )}
 
@@ -249,7 +249,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
                 <UserAvatar uid={v.uid} name={v.name} size={46} rounded={999} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: fonts.bold, fontSize: 16 }} numberOfLines={1}>{v.name}</T>
-                  {!!v.at && <T style={{ fontSize: 13, color: colors.muted }}>{ago(v.at)}</T>}
+                  {!!v.at && <T style={{ fontSize: 14, color: colors.muted }}>{ago(v.at)}</T>}
                 </View>
               </Pressable>
             ))}

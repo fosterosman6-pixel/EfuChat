@@ -60,7 +60,7 @@ function ReelTile({ post }: { post: Post }) {
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)' }}>
         <Icon name="play" color="#FFFFFF" size={13} />
-        <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.bold }}>{views >= 1000 ? `${(views / 1000).toFixed(1)}K` : `${views}`}</T>
+        <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }}>{views >= 1000 ? `${(views / 1000).toFixed(1)}K` : `${views}`}</T>
       </View>
       <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 }} numberOfLines={2}>
         {post.text || post.author.name}
