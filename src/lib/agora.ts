@@ -2,6 +2,10 @@ import { getAuth } from '@react-native-firebase/auth';
 import Constants from 'expo-constants';
 import { PermissionsAndroid, Platform } from 'react-native';
 import {
+  BackgroundBlurDegree,
+  BackgroundSourceType,
+  LighteningContrastLevel,
+  SegModelType,
   AudioProfileType,
   AudioScenarioType,
   ChannelProfileType,
@@ -111,4 +115,55 @@ export function setCamera(on: boolean) {
   const e = getEngine();
   e.enableLocalVideo(on);
   e.muteLocalVideoStream(!on);
+}
+
+/** Shows my camera full-screen before the call is answered (video calls), like other call apps. */
+export function startPreview() {
+  const e = getEngine();
+  e.enableVideo();
+  e.enableLocalVideo(true);
+  e.startPreview();
+}
+export function stopPreview() {
+  try {
+    getEngine().stopPreview();
+  } catch {}
+}
+
+/** Turns my camera on or off in the middle of a call; a voice call becomes a video call for both people. */
+export function setVideoOn(on: boolean) {
+  const e = getEngine();
+  if (on) {
+    e.enableVideo();
+    e.setVideoEncoderConfiguration({ dimensions: { width: 480, height: 360 }, frameRate: 15, bitrate: 400 });
+    e.enableLocalVideo(true);
+    e.startPreview();
+    e.muteLocalVideoStream(false);
+    e.updateChannelMediaOptions({ publishCameraTrack: true, autoSubscribeVideo: true });
+  } else {
+    e.muteLocalVideoStream(true);
+    e.enableLocalVideo(false);
+    e.stopPreview();
+    e.updateChannelMediaOptions({ publishCameraTrack: false });
+  }
+}
+
+/** Touch up: smoother, brighter skin on my camera. */
+export function setTouchUp(on: boolean) {
+  getEngine().setBeautyEffectOptions(on, {
+    lighteningContrastLevel: LighteningContrastLevel.LighteningContrastNormal,
+    lighteningLevel: 0.5,
+    smoothnessLevel: 0.6,
+    rednessLevel: 0.1,
+    sharpnessLevel: 0.3,
+  });
+}
+
+/** Blur: blurs the room behind me so only I am clear. */
+export function setBlur(on: boolean) {
+  getEngine().enableVirtualBackground(
+    on,
+    { background_source_type: BackgroundSourceType.BackgroundBlur, blur_degree: BackgroundBlurDegree.BlurDegreeHigh },
+    { modelType: SegModelType.SegModelAi, greenCapacity: 0.5 },
+  );
 }

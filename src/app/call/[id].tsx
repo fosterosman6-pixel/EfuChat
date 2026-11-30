@@ -4,6 +4,9 @@ import { Animated, BackHandler, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, T } from '../../components/ui';
 import { RtcSurfaceView } from 'react-native-agora';
+import { WallpaperFill } from '../../components/Wallpaper';
+import { directChatId } from '../../lib/chats';
+import { useSession } from '../../lib/session';
 import { callClock, useCallSession } from '../../lib/callSession';
 import { UserAvatar } from '../../components/UserAvatar';
 import type { IconName } from '../../lib/icons';
@@ -15,7 +18,8 @@ export default function CallScreen() {
   const { id, answer } = useLocalSearchParams<{ id: string; answer?: string }>();
   const insets = useSafeAreaInsets();
   const s = useCallSession();
-  const { call, connected, secs, muted, speaker, cameraOn, remoteUid, remoteVideo, outgoing, isVideo } = s;
+  const { profile } = useSession();
+  const { call, connected, secs, muted, speaker, remoteUid, remoteVideo, outgoing, videoOn, touchUp, blur } = s;
   const status = call?.status;
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -60,151 +64,190 @@ export default function CallScreen() {
         ? connected ? mmss : 'Connecting…'
         : ENDED[status ?? 'ended'];
   const ringing = status === 'ringing';
+  const incoming = ringing && !outgoing;
+  const accepted = status === 'accepted';
+  /** Show the video layout: video call ringing out (my camera), or either camera on during the call. */
+  const videoLayout = (call?.kind === 'video' && outgoing && ringing) || (accepted && (videoOn || remoteVideo));
+  const them = remoteUid !== null && remoteVideo;
 
-  if (status === 'accepted' && isVideo) {
+  function openChat() {
+    if (!call || !profile || !otherUid) return;
+    router.push({ pathname: '/chat/[id]', params: { id: directChatId(profile.uid, otherUid) } });
+  }
+  function sendMoney() {
+    if (!call || !otherUid) return;
+    router.push({ pathname: '/send-money', params: { uid: otherUid, name } });
+  }
+
+  const top = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: insets.top + 8, gap: 10 }}>
+      <Circle icon="back" label="Minimise. The call keeps going" onPress={minimize} />
+      <View style={{ flex: 1, alignItems: videoLayout && accepted ? 'flex-start' : 'center' }}>
+        {(!videoLayout || accepted) && (
+          <>
+            <T style={{ color: '#FFFFFF', fontSize: 22, fontFamily: fonts.extrabold }} numberOfLines={1}>{name}</T>
+            <T style={{ color: accepted && connected ? colors.lime : colors.soft, fontSize: 17, fontFamily: fonts.bold }}>
+              {accepted && connected && videoLayout ? `${mmss} · low-data video` : label}
+            </T>
+          </>
+        )}
+      </View>
+      <Circle icon="person" label="Add person (group calls are coming)" onPress={() => {}} dim />
+    </View>
+  );
+
+  // ---------- Incoming: answer or decline ----------
+  if (incoming) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.navy }}>
-        {remoteUid !== null && remoteVideo ? (
-          <RtcSurfaceView canvas={{ uid: remoteUid }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-        ) : (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-            <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-              <UserAvatar uid={otherUid} name={name || '?'} size={110} rounded={55} />
-            </View>
-            <T style={{ color: colors.soft }}>{connected ? 'Camera is off' : 'Connecting…'}</T>
-          </View>
-        )}
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16 }}>
-          <T style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.extrabold }}>{name}</T>
-          <T style={{ color: colors.lime, fontSize: 13, fontFamily: fonts.bold }}>{connected ? `${mmss} · Low-data video` : 'Connecting…'}</T>
+        <WallpaperFill name="night" id="callbg" />
+        {top}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+          <Photo uid={otherUid} name={name} pulse={pulse} ringing />
+          <T style={{ color: colors.soft, fontSize: 17 }}>{call?.kind === 'video' ? 'Uses about 4–6 MB a minute · Wi-Fi is best' : 'Low-data call'}</T>
         </View>
-        {cameraOn && (
-          <View style={{ position: 'absolute', top: insets.top + 70, right: 14, width: 104, height: 150, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', backgroundColor: colors.navy700 }}>
-            <RtcSurfaceView canvas={{ uid: 0 }} zOrderMediaOverlay style={{ flex: 1 }} />
-          </View>
-        )}
-        <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 20, paddingVertical: 14, borderRadius: 26, backgroundColor: 'rgba(10,34,83,0.78)', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' }}>
-          <Small icon="back" label="Minimise" on={false} onPress={minimize} />
-          <Small icon="flip" label="Flip" on={false} onPress={s.flip} />
-          <Small icon="videooff" label="Camera" on={!cameraOn} onPress={s.toggleCamera} />
-          <Small icon="micoff" label="Mute" on={muted} onPress={s.toggleMute} />
-          <Small icon="speaker" label="Speaker" on={speaker} onPress={s.toggleSpeaker} />
-          <Pressable accessibilityRole="button" accessibilityLabel="End call" onPress={hangUp} style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="hangup" color="#FFFFFF" size={28} />
-          </Pressable>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 24, paddingBottom: insets.bottom + 36 }}>
+          <Btn icon="hangup" label="Decline" bg={colors.danger} onPress={hangUp} big />
+          {call?.kind === 'video' && <Btn icon="phone" label="Voice only" onPress={() => s.accept(true)} big />}
+          <Btn icon={call?.kind === 'video' ? 'video' : 'phone'} label="Accept" bg="#1F9D55" onPress={() => s.accept()} big />
         </View>
       </View>
     );
   }
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.navy, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: 52, paddingHorizontal: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Minimise. The call keeps going" onPress={minimize} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="back" color="#FFFFFF" size={26} />
-        </Pressable>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <Icon name={call?.kind === 'video' ? 'video' : 'phone'} color={colors.soft} size={18} />
-          <T style={{ color: colors.soft, fontSize: 16 }}>{call?.kind === 'video' ? 'EfuChat video call' : 'EfuChat voice call'}</T>
-        </View>
-        <View style={{ width: 52 }} />
-      </View>
-
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center' }}>
-          {(ringing || (status === 'accepted' && !connected)) && (
-            <Animated.View
-              style={{
-                position: 'absolute',
-                width: 190,
-                height: 190,
-                borderRadius: 95,
-                borderWidth: 2,
-                borderColor: colors.lime,
-                opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
-                transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1.1] }) }],
-              }}
-            />
-          )}
-          <View style={{ width: 150, height: 150, borderRadius: 75, borderWidth: 3, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-            <UserAvatar uid={otherUid} name={name || '?'} size={128} rounded={64} />
-          </View>
-        </View>
-        <T style={{ color: '#FFFFFF', fontSize: 26, fontFamily: fonts.extrabold, textAlign: 'center', paddingHorizontal: 24 }}>{name}</T>
-        <T style={{ color: status === 'accepted' && connected ? colors.lime : colors.soft, fontSize: 17, fontFamily: fonts.bold }}>{label}</T>
-        {ringing && !outgoing && call?.kind === 'video' && <T style={{ color: colors.soft, fontSize: 12 }}>Uses about 4–6 MB a minute · Wi-Fi recommended</T>}
-        {status === 'accepted' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="data" color={colors.soft} size={14} />
-            <T style={{ color: colors.soft, fontSize: 15 }}>Low-data call · you can leave this screen</T>
+  // ---------- Video layout ----------
+  if (videoLayout) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000' }}>
+        {them ? (
+          <RtcSurfaceView canvas={{ uid: remoteUid! }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        ) : videoOn ? (
+          <RtcSurfaceView canvas={{ uid: 0 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        ) : (
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.navy }} />
+        )}
+        {top}
+        {!accepted && (
+          <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
+            <View style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 60 }}>
+              <UserAvatar uid={otherUid} name={name || '?'} size={110} rounded={55} />
+            </View>
+            <T style={{ color: '#FFFFFF', fontSize: 26, fontFamily: fonts.extrabold, textShadowColor: '#000', textShadowRadius: 6 }}>{name}</T>
+            <T style={{ color: '#FFFFFF', fontSize: 18, textShadowColor: '#000', textShadowRadius: 6 }}>{label}</T>
           </View>
         )}
-      </View>
-
-      {ringing && !outgoing ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 32 }}>
-          <Round icon="hangup" label="Decline" bg={colors.danger} onPress={hangUp} />
-          {call?.kind === 'video' && (
-            <Round
-              icon="phone"
-              label="Voice only"
-              bg={colors.navy700}
-              onPress={() => s.accept(true)}
-            />
+        {accepted && !them && (
+          <View style={{ position: 'absolute', top: insets.top + 120, left: 0, right: 0, alignItems: 'center', gap: 8 }}>
+            {!videoOn && <UserAvatar uid={otherUid} name={name || '?'} size={130} rounded={65} />}
+            <T style={{ color: '#FFFFFF', fontSize: 16, textShadowColor: '#000', textShadowRadius: 6 }}>{connected ? `${name.split(' ')[0]}'s camera is off` : 'Connecting…'}</T>
+          </View>
+        )}
+        {them && videoOn && (
+          <View style={{ position: 'absolute', top: insets.top + 80, right: 14, width: 108, height: 156, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.8)', backgroundColor: colors.navy700 }}>
+            <RtcSurfaceView canvas={{ uid: 0 }} zOrderMediaOverlay style={{ flex: 1 }} />
+          </View>
+        )}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 22, gap: 14 }}>
+          {videoOn && (
+            <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14 }}>
+              <Chip label="Touch up" on={touchUp} onPress={s.toggleTouchUp} />
+              <Chip label="Blur" on={blur} onPress={s.toggleBlur} />
+            </View>
           )}
-          <Round icon={call?.kind === 'video' ? 'video' : 'phone'} label="Accept" bg="#1F9D55" onPress={() => s.accept()} />
-        </View>
-      ) : (
-        <View style={{ gap: 28 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 24 }}>
-            <Toggle icon="speaker" label="Speaker" on={speaker} disabled={status !== 'accepted'} onPress={s.toggleSpeaker} />
-            <Toggle icon="micoff" label="Mute" on={muted} disabled={status !== 'accepted'} onPress={s.toggleMute} />
-          </View>
-          <View style={{ alignItems: 'center' }}>
-            <Round icon="hangup" label="End call" bg={colors.danger} onPress={hangUp} hideLabel />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 6 }}>
+            <Btn icon={videoOn ? 'video' : 'videooff'} label="Camera" on={videoOn} onPress={s.toggleVideo} />
+            <Btn icon="micoff" label="Mute" on={muted} onPress={s.toggleMute} disabled={!accepted} />
+            <Btn icon="flip" label="Flip" onPress={s.flip} disabled={!videoOn} />
+            <Btn icon="speaker" label="Speaker" on={speaker} onPress={s.toggleSpeaker} disabled={!accepted} />
+            <Btn icon="hangup" label="End" bg={colors.danger} onPress={hangUp} />
           </View>
         </View>
+      </View>
+    );
+  }
+
+  // ---------- Voice layout ----------
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.navy }}>
+      <WallpaperFill name="night" id="callbg" />
+      {top}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        <Photo uid={otherUid} name={name} pulse={pulse} ringing={ringing || (accepted && !connected)} />
+        <T style={{ color: colors.soft, fontSize: 16, textAlign: 'center', paddingHorizontal: 24 }}>
+          {accepted ? 'Low-data call · you can leave this screen, the call keeps going' : 'Low-data call'}
+        </T>
+      </View>
+      <View style={{ marginHorizontal: 14, marginBottom: insets.bottom + 18, paddingVertical: 20, borderRadius: 30, backgroundColor: 'rgba(6,18,46,0.88)', gap: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+          <Btn icon="speaker" label="Speaker" on={speaker} onPress={s.toggleSpeaker} disabled={!accepted} />
+          <Btn icon="video" label="Video" onPress={s.toggleVideo} disabled={!accepted} />
+          <Btn icon="micoff" label="Mute" on={muted} onPress={s.toggleMute} disabled={!accepted} />
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+          <Btn icon="chat" label="Message" onPress={openChat} />
+          <Btn icon="wallet" label="Send money" onPress={sendMoney} />
+          <Btn icon="hangup" label="End" bg={colors.danger} onPress={hangUp} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Photo({ uid, name, pulse, ringing }: { uid?: string; name: string; pulse: Animated.Value; ringing: boolean }) {
+  return (
+    <View style={{ width: 250, height: 250, alignItems: 'center', justifyContent: 'center' }}>
+      {ringing && (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            width: 250,
+            height: 250,
+            borderRadius: 125,
+            borderWidth: 3,
+            borderColor: colors.lime,
+            opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
+            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.08] }) }],
+          }}
+        />
       )}
+      <View style={{ borderWidth: 4, borderColor: colors.lime, borderRadius: 110, padding: 3 }}>
+        <UserAvatar uid={uid} name={name || '?'} size={200} rounded={100} />
+      </View>
     </View>
   );
 }
 
-function Round({ icon, label, bg, onPress, hideLabel }: { icon: IconName; label: string; bg: string; onPress: () => void; hideLabel?: boolean }) {
+function Circle({ icon, label, onPress, dim }: { icon: IconName; label: string; onPress: () => void; dim?: boolean }) {
   return (
-    <View style={{ alignItems: 'center', gap: 8 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color="#FFFFFF" size={32} />
-      </Pressable>
-      {!hideLabel && <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.semibold }}>{label}</T>}
-    </View>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={dim} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.45 : 1 }}>
+      <Icon name={icon} color="#FFFFFF" size={24} />
+    </Pressable>
   );
 }
 
-function Toggle({ icon, label, on, disabled, onPress }: { icon: IconName; label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+function Btn({ icon, label, onPress, on, bg, disabled, big }: { icon: IconName; label: string; onPress: () => void; on?: boolean; bg?: string; disabled?: boolean; big?: boolean }) {
+  const size = big ? 78 : 66;
   return (
-    <View style={{ alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1 }}>
+    <View style={{ alignItems: 'center', gap: 8, width: 92, opacity: disabled ? 0.4 : 1 }}>
       <Pressable
-        accessibilityRole="switch"
+        accessibilityRole={on === undefined ? 'button' : 'switch'}
         accessibilityLabel={label}
-        accessibilityState={{ checked: on, disabled }}
+        accessibilityState={on === undefined ? { disabled } : { checked: on, disabled }}
         disabled={disabled}
         onPress={onPress}
-        style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: on ? '#FFFFFF' : colors.navy700, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? (on ? '#FFFFFF' : 'rgba(255,255,255,0.14)'), alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name={icon} color={on ? colors.navy : '#FFFFFF'} size={26} />
+        <Icon name={icon} color={on && !bg ? colors.navy : '#FFFFFF'} size={big ? 32 : 28} />
       </Pressable>
-      <T style={{ color: colors.soft, fontSize: 13 }}>{label}</T>
+      <T style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.semibold }} fit numberOfLines={1}>{label}</T>
     </View>
   );
 }
 
-function Small({ icon, label, on, onPress }: { icon: IconName; label: string; on: boolean; onPress: () => void }) {
+function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <View style={{ alignItems: 'center', gap: 6 }}>
-      <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: on ? '#FFFFFF' : 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={on ? colors.navy : '#FFFFFF'} size={24} />
-      </Pressable>
-      <T style={{ color: '#FFFFFF', fontSize: 12 }}>{label}</T>
-    </View>
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.lime : 'rgba(10,34,83,0.72)' }}>
+      <T style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? colors.navy : '#FFFFFF' }}>{`${on ? '✓ ' : ''}${label}`}</T>
+    </Pressable>
   );
 }

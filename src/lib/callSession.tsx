@@ -3,7 +3,7 @@ import { Linking, Vibration } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { startCallService, stopCallService } from '../../modules/efuchat-call-service/src';
 import { dialog } from '../components/Dialog';
-import { AGORA_APP_ID, cameraPermission, flipCamera, joinVoice, micPermission, setCamera, setMuted, setSpeaker } from './agora';
+import { AGORA_APP_ID, cameraPermission, flipCamera, joinVoice, micPermission, setBlur, setCamera, setMuted, setSpeaker, setTouchUp, setVideoOn, startPreview, stopPreview } from './agora';
 import { stopRinging } from './callRinger';
 import { logCallInChat, RING_MS, setCallStatus, subscribeCall, type Call } from './calls';
 import { notify } from './push';
@@ -27,6 +27,10 @@ type CallState = {
   remoteVideo: boolean;
   outgoing: boolean;
   isVideo: boolean;
+  /** my camera is on (a video call, or a voice call where I turned it on) */
+  videoOn: boolean;
+  touchUp: boolean;
+  blur: boolean;
   /** live = ringing or accepted */
   live: boolean;
   open: (id: string, answer?: boolean) => void;
@@ -35,6 +39,10 @@ type CallState = {
   toggleMute: () => void;
   toggleSpeaker: () => void;
   toggleCamera: () => void;
+  /** voice call: turn my camera on or off */
+  toggleVideo: () => void;
+  toggleTouchUp: () => void;
+  toggleBlur: () => void;
   flip: () => void;
 };
 
@@ -58,12 +66,17 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
   const [voiceOnly, setVoiceOnly] = useState(false);
   const [remoteUid, setRemoteUid] = useState<number | null>(null);
   const [remoteVideo, setRemoteVideo] = useState(false);
+  const [videoUp, setVideoUp] = useState(false);
+  const [touchUp, setTouchUpState] = useState(false);
+  const [blur, setBlurState] = useState(false);
   const wantAnswer = useRef(false);
 
   const outgoing = !!call && call.from === me;
   const status = call?.status;
   const isVideo = call?.kind === 'video' && !voiceOnly;
   const live = status === 'ringing' || status === 'accepted';
+  const statusNow = useRef(status);
+  statusNow.current = status;
 
   const open = useCallback((callId: string, answer = false) => {
     setId((cur) => {
@@ -77,6 +90,9 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
         setVoiceOnly(false);
         setRemoteUid(null);
         setRemoteVideo(false);
+        setVideoUp(false);
+        setTouchUpState(false);
+        setBlurState(false);
       }
       return callId;
     });
@@ -187,6 +203,23 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     };
   }, [status, id, isVideo]);
 
+  // Video call I am making: show my camera full screen while it rings.
+  useEffect(() => {
+    if (!(call?.kind === 'video' && outgoing && status === 'ringing')) return;
+    let on = false;
+    cameraPermission().then((ok) => {
+      if (!ok) return;
+      try {
+        startPreview();
+        on = true;
+      } catch {}
+    });
+    return () => {
+      // Answered: the camera stays on for the call; otherwise switch it off.
+      if (on && statusNow.current !== 'accepted') stopPreview();
+    };
+  }, [call?.kind, outgoing, status]);
+
   // While a call is connected: the "call in progress" notification keeps the microphone on in the background.
   const name = call ? (outgoing ? call.toName : call.fromName) : '';
   useEffect(() => {
@@ -231,6 +264,33 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     [call],
   );
 
+  const videoOn = status === 'accepted' ? (isVideo ? cameraOn : videoUp) : isVideo;
+
+  async function toggleVideo() {
+    if (isVideo) {
+      setCamera(!cameraOn);
+      setCameraOn(!cameraOn);
+      return;
+    }
+    if (!videoUp && !(await cameraPermission())) {
+      dialog('Camera needed', 'Allow the camera in settings to turn on video.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open settings', onPress: () => Linking.openSettings() },
+      ]);
+      return;
+    }
+    try {
+      setVideoOn(!videoUp);
+      if (!videoUp && !speaker) {
+        setSpeaker(true);
+        setSpeakerState(true);
+      }
+      setVideoUp(!videoUp);
+    } catch {
+      dialog('Video did not start', 'Try again.');
+    }
+  }
+
   const value: CallState = {
     id,
     call,
@@ -244,6 +304,9 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     remoteVideo,
     outgoing,
     isVideo,
+    videoOn,
+    touchUp,
+    blur,
     live,
     open,
     accept,
@@ -259,6 +322,21 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     toggleCamera: () => {
       setCamera(!cameraOn);
       setCameraOn(!cameraOn);
+    },
+    toggleVideo: () => void toggleVideo(),
+    toggleTouchUp: () => {
+      try {
+        setTouchUp(!touchUp);
+        setTouchUpState(!touchUp);
+      } catch {}
+    },
+    toggleBlur: () => {
+      try {
+        setBlur(!blur);
+        setBlurState(!blur);
+      } catch {
+        dialog('Blur not available', 'This phone cannot blur the background.');
+      }
     },
     flip: () => flipCamera(),
   };
