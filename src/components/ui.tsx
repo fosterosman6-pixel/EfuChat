@@ -38,10 +38,11 @@ export function scaleText(style: StyleProp<TextStyle>, k: number, base = 15): Te
   return { ...s, fontSize, ...(s.lineHeight ? { lineHeight: Math.round(s.lineHeight * k) } : {}) };
 }
 
-export function T({ style, children, numberOfLines, onPress }: { style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; onPress?: () => void }) {
+/** fit: shrink a little (to 80%) instead of cutting the text off with "…" when it does not fit one line. */
+export function T({ style, children, numberOfLines, onPress, fit }: { style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; onPress?: () => void; fit?: boolean }) {
   const k = useTextScale();
   return (
-    <Text maxFontSizeMultiplier={2} onPress={onPress} suppressHighlighting style={scaleText([{ fontFamily: fonts.regular, color: colors.ink, fontSize: 15 }, style], k)} numberOfLines={numberOfLines}>
+    <Text maxFontSizeMultiplier={2} onPress={onPress} suppressHighlighting style={scaleText([{ fontFamily: fonts.regular, color: colors.ink, fontSize: 15 }, style], k)} numberOfLines={numberOfLines} adjustsFontSizeToFit={fit} minimumFontScale={fit ? 0.8 : undefined}>
       {children}
     </Text>
   );

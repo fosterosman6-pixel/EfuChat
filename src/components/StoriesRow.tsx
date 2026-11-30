@@ -24,7 +24,7 @@ export function StoriesRow() {
   const people = usePeople(others.map((g) => g.uid));
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 8, paddingTop: 6 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 4, paddingTop: 8 }}>
       <MyStoryRing
         label={t('yourStory')}
         name={profile?.name ?? 'Me'}

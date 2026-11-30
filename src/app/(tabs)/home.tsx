@@ -50,7 +50,7 @@ export default function Home() {
           accessibilityRole="search"
           accessibilityLabel="Search posts, people and topics"
           onPress={() => router.push('/explore')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginHorizontal: 8, marginTop: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, marginHorizontal: 8, marginTop: 6, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#FFFFFF' }}
         >
           <Icon name="search" color={colors.muted} size={20} />
           <T style={{ flex: 1, color: colors.muted, fontSize: 16 }} numberOfLines={1}>Search posts, people, topics…</T>
@@ -64,7 +64,7 @@ export default function Home() {
         contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 16, gap: 10 }}
         refreshControl={<RefreshControl refreshing={posts === null} onRefresh={() => setRefreshKey((k) => k + 1)} tintColor={colors.navy} />}
         ListHeaderComponent={
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, paddingBottom: 2 }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 2 }}>
             {(['For you', 'Reels', 'Following', 'Near me'] as const).map((f) => {
               const on = f === feed;
               return (
@@ -73,9 +73,16 @@ export default function Home() {
                   accessibilityRole={f === 'Reels' ? 'button' : 'tab'}
                   accessibilityState={{ selected: on }}
                   onPress={() => (f === 'Reels' ? router.push('/reels') : setFeed(f))}
-                  style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                  style={{ flex: 1, alignItems: 'center', gap: 6, paddingTop: 6 }}
                 >
-                  <T style={{ fontSize: 16, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? '#FFFFFF' : colors.ink }}>{f}</T>
+                  <T
+                    numberOfLines={1}
+                    fit
+                    style={{ fontSize: 17, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? colors.ink : colors.muted }}
+                  >
+                    {f}
+                  </T>
+                  <View style={{ width: '70%', height: 3, borderRadius: 999, backgroundColor: on ? colors.lime : 'transparent' }} />
                 </Pressable>
               );
             })}

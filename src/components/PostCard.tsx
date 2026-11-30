@@ -276,7 +276,7 @@ function ReelPreview({ post }: { post: Post }) {
       accessibilityRole="button"
       accessibilityLabel={`Watch ${post.author.name}'s reel`}
       onPress={() => router.push({ pathname: '/reels', params: { start: post.id } })}
-      style={{ height: 380, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
+      style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
     >
       {cover ? <Image source={{ uri: cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : cover === undefined ? <ActivityIndicator color={colors.lime} /> : null}
       <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(10,34,83,0.7)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
