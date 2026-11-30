@@ -55,6 +55,9 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 ## Back office link
 - The CRM reads EfuChat through the Worker (`token-worker/`): `POST /erp/summary` and `/erp/people` with header `X-Erp-Key`, checked against the Worker secret `ERP_KEY_HASH` (30 Nov 2026). Not through Firebase functions (no Blaze). The "Messages from EfuLogistix and Technologies" switch (`settings.companyMessages` plus `settings.companyMessagesAt`) is not in the app yet, so opted-in is 0.
 
+## Accessibility (30 Nov 2026)
+- `src/lib/reduceMotion.ts` (`useReduceMotion`): the typing dots and the ringing pulse stop when the phone's reduce-motion setting is on. Icon buttons already carry labels and 48px tap areas. Typecheck has one older error in `src/app/(tabs)/_layout.tsx` (implicit any); not touched. Not tried on a phone.
+
 ## Done means
 0. Run `docs/DEPLOY_CHECKLIST.md` before any deployment.
 1. Typecheck (app and functions) passes and the rules tests pass.
