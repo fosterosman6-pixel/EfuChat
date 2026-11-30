@@ -163,11 +163,28 @@ test('money: payments are server-only, payout number private, money cards only f
   await assertFails(setDoc(doc(as(A), 'payments', 'pay3'), { from: A, to: B, members: [A, B], amount: 1, status: 'paid' }));
   await assertSucceeds(setDoc(doc(as(A), 'payouts', A), { mobile: '0991234567', operator: 'airtel', updatedAt: serverTimestamp() }));
   await assertFails(setDoc(doc(as(A), 'payouts', A), { mobile: '12345', operator: 'airtel' }));
-  await assertFails(getDoc(doc(as(B), 'payouts', A)));
+  await assertSucceeds(getDoc(doc(as(B), 'payouts', A))); // a sender can see where to send
+  await assertFails(setDoc(doc(as(B), 'payouts', A), { mobile: '0991234567', operator: 'airtel' }));
   const m = (paymentId) => ({ from: A, type: 'money', text: 'Transport', money: { paymentId, amount: 5000 }, createdAt: serverTimestamp() });
   await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), m('pay1')));
   await assertFails(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), m('pay2')));
   await assertFails(addDoc(collection(as(B), 'chats', 'alice_bob', 'messages'), { ...m('pay1'), from: B }));
+});
+
+test('money by USSD: sender records it, only the receiver confirms, card only for my own record', async () => {
+  const rec = (extra = {}) => ({ from: A, to: B, members: [A, B], fromName: 'Alice Banda', toName: 'Bob Phiri', amount: 5000,
+    toMobile: '0882222222', operator: 'tnm', method: 'ussd', status: 'sent', createdAt: serverTimestamp(), ...extra });
+  await assertSucceeds(setDoc(doc(as(A), 'payments', 'u1'), rec({ note: 'Transport', ref: 'CI251130.1042' })));
+  await assertFails(setDoc(doc(as(A), 'payments', 'u2'), rec({ status: 'received' })));
+  await assertFails(setDoc(doc(as(A), 'payments', 'u3'), rec({ from: B, members: [B, A] })));
+  await assertFails(setDoc(doc(as(A), 'payments', 'u4'), rec({ method: 'paychangu' })));
+  await assertFails(setDoc(doc(as(A), 'payments', 'u5'), rec({ amount: 10 })));
+  await assertFails(setDoc(doc(as(EVE), 'payments', 'u6'), rec({ from: EVE, members: [EVE, B] })));
+  await assertSucceeds(addDoc(collection(as(A), 'chats', 'alice_bob', 'messages'), { from: A, type: 'money', text: '', money: { paymentId: 'u1', amount: 5000 }, createdAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as(A), 'payments', 'u1'), { status: 'received', confirmedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as(B), 'payments', 'u1'), { status: 'received', confirmedAt: serverTimestamp(), amount: 1 }));
+  await assertSucceeds(updateDoc(doc(as(B), 'payments', 'u1'), { status: 'received', confirmedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as(B), 'payments', 'u1'), { status: 'not_received', confirmedAt: serverTimestamp() }));
 });
 
 test('orders: buyer places, seller accepts and delivers, strangers cannot', async () => {

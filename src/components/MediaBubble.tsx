@@ -1,11 +1,12 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, View } from 'react-native';
 import { dialog } from './Dialog';
 import { fileSize, mediaFile, usePhoto, voiceFile } from '../lib/media';
 import { colors, fonts } from '../lib/theme';
 import type { MediaRef } from '../lib/types';
+import { confirmPayment, OPERATOR_NAME, subscribePayment, type Payment } from '../lib/money';
 import { Icon, T } from './ui';
 
 const W = 230;
@@ -231,19 +232,67 @@ export function ContactContent({ name, phone, onMessage, onLongPress }: { name: 
 
 /** Money sent in a chat: amount, note and whether it went through. */
 export function MoneyContent({ amount, note, mine, sender, paymentId }: { amount: number; note?: string; mine: boolean; sender: string; paymentId: string }) {
+  const [p, setP] = useState<Payment | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => subscribePayment(paymentId, setP), [paymentId]);
+  const status = p?.status;
+  const ussd = p?.method === 'ussd';
+  const name = (mine ? p?.toName : sender)?.split(' ')[0] ?? '';
+  const badge =
+    status === 'received' ? { text: '✓ Received', bg: colors.lime, fg: colors.navy }
+    : status === 'not_received' ? { text: 'Not received', bg: colors.dangerTint, fg: colors.danger }
+    : status === 'sent' ? { text: mine ? `Waiting for ${name} to confirm` : 'Check your mobile money', bg: colors.surface100, fg: colors.navy }
+    : status === 'paid' || status === 'paying' ? { text: '✓ Paid', bg: colors.lime, fg: colors.navy }
+    : null;
+
+  function answer(received: boolean) {
+    const go = async () => {
+      setBusy(true);
+      try {
+        await confirmPayment(paymentId, received);
+      } catch {
+        dialog('Could not save', 'Check your internet and try again.');
+      } finally {
+        setBusy(false);
+      }
+    };
+    if (received) return go();
+    dialog('Money not received?', `${sender.split(' ')[0]} will see that it did not arrive. Check your SMS first.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Not received', style: 'destructive', onPress: go },
+    ]);
+  }
+
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${mine ? 'You sent' : `${sender} sent`} ${amount} kwacha`} onPress={() => router.push('/wallet')} style={{ width: 230, gap: 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="wallet" color={colors.lime} size={18} />
+    <View style={{ width: 240, gap: 6 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${mine ? 'You sent' : `${sender} sent`} ${amount} kwacha`} onPress={() => router.push('/wallet')} style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="wallet" color={colors.lime} size={18} />
+          </View>
+          <T style={{ flex: 1, fontSize: 13, fontFamily: fonts.bold, color: colors.muted }}>
+            {mine ? 'You sent' : `${sender.split(' ')[0]} sent you`}{ussd && p?.operator ? ` · ${OPERATOR_NAME[p.operator]}` : ''}
+          </T>
         </View>
-        <T style={{ fontSize: 12, fontFamily: fonts.bold, color: colors.muted }}>{mine ? 'You sent' : `${sender.split(' ')[0]} sent you`}</T>
-      </View>
-      <T style={{ fontSize: 24, fontFamily: fonts.extrabold }}>{`MK ${Math.round(amount).toLocaleString('en-US')}`}</T>
-      {!!note && <T style={{ fontSize: 13, color: colors.muted }}>{note}</T>}
-      <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.lime }}>
-        <T style={{ fontSize: 11, fontFamily: fonts.extrabold, color: colors.navy }}>{`✓ Paid · ${paymentId.slice(-6)}`}</T>
-      </View>
-    </Pressable>
+        <T style={{ fontSize: 26, fontFamily: fonts.extrabold }}>{`MK ${Math.round(amount).toLocaleString('en-US')}`}</T>
+        {!!note && <T style={{ fontSize: 14, color: colors.muted }}>{note}</T>}
+        {ussd && !!p?.toMobile && <T style={{ fontSize: 13, color: colors.muted }}>{`To ${p.toMobile}${p.ref ? ` · ${p.ref}` : ''}`}</T>}
+        {!!badge && (
+          <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: badge.bg }}>
+            <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: badge.fg }}>{badge.text}</T>
+          </View>
+        )}
+      </Pressable>
+      {!mine && ussd && status === 'sent' && (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => answer(true)} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+            {busy ? <ActivityIndicator color={colors.navy} /> : <T style={{ fontFamily: fonts.extrabold, color: colors.navy }}>Got it ✓</T>}
+          </Pressable>
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => answer(false)} style={{ flex: 1, minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}>
+            <T style={{ fontFamily: fonts.bold, color: colors.ink }}>Not received</T>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }

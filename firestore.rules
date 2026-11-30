@@ -214,7 +214,7 @@ service cloud.firestore {
           // money cards only for a payment I really made and that went through
           && (incoming().type != 'money' || (incoming().money is map && incoming().money.paymentId is string
               && get(/databases/$(database)/documents/payments/$(incoming().money.paymentId)).data.from == me()
-              && get(/databases/$(database)/documents/payments/$(incoming().money.paymentId)).data.status in ['paying', 'paid']))
+              && get(/databases/$(database)/documents/payments/$(incoming().money.paymentId)).data.status in ['paying', 'paid', 'sent']))
           // call lines are written by the caller, for a call that really exists
           && (incoming().type != 'call' || (incoming().call is map && incoming().call.callId is string
               && get(/databases/$(database)/documents/calls/$(incoming().call.callId)).data.from == me()));
@@ -367,14 +367,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Money sent through EfuChat: written only by the server; the two people can read it.
+    // Money sent with the phone's own Airtel Money / TNM Mpamba menu (USSD). EfuChat never holds the money:
+    // the sender records what they sent, and only the receiver can confirm it arrived (or say it did not).
     match /payments/{id} {
       allow read: if signedIn() && me() in resource.data.members;
-      allow write: if false;
+      allow create: if active() && !blockedBy(incoming().to)
+        && incoming().keys().hasOnly(['from', 'to', 'members', 'fromName', 'toName', 'amount', 'note', 'toMobile',
+             'operator', 'method', 'ref', 'status', 'createdAt'])
+        && incoming().from == me() && incoming().to is string && incoming().to != me()
+        && incoming().members == [me(), incoming().to]
+        && incoming().method == 'ussd' && incoming().status == 'sent' && incoming().createdAt == request.time
+        && incoming().amount is int && incoming().amount >= 50 && incoming().amount <= 5000000
+        && incoming().operator in ['airtel', 'tnm']
+        && incoming().toMobile is string && incoming().toMobile.matches('^0[0-9]{9}$')
+        && str(incoming().fromName, 60) && str(incoming().toName, 60)
+        && (!('note' in incoming()) || str(incoming().note, 120))
+        && (!('ref' in incoming()) || str(incoming().ref, 40));
+      allow update: if signedIn() && resource.data.get('method', '') == 'ussd' && isMe(resource.data.to)
+        && resource.data.status == 'sent' && onlyChanges(['status', 'confirmedAt'])
+        && incoming().status in ['received', 'not_received'] && incoming().confirmedAt == request.time;
+      allow delete: if false;
     }
-    // My mobile money number for receiving money. Only I (and the server) can see it.
+    // My mobile money number for receiving money. People sending me money can see it; only I change it.
     match /payouts/{uid} {
-      allow read: if isMe(uid);
+      allow read: if signedIn();
       allow write: if isMe(uid) && incoming().keys().hasOnly(['mobile', 'operator', 'updatedAt'])
         && incoming().mobile is string && incoming().mobile.matches('^0[0-9]{9}$') && incoming().operator in ['airtel', 'tnm'];
     }

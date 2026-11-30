@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../components/Dialog';
 import { Header, Icon, ScaledTextInput, T } from '../components/ui';
-import { getPayout, mk, OPERATOR_NAME, savePayout, subscribePayments, type Payment, type Payout } from '../lib/money';
+import { counts, getPayout, mk, OPERATOR_NAME, savePayout, subscribePayments, type Payment, type Payout } from '../lib/money';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 
@@ -30,7 +30,7 @@ export default function Wallet() {
     const now = new Date();
     const inMonth = (p: Payment) => {
       const d = p.createdAt?.toDate();
-      return !!d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && (p.status === 'paid' || p.status === 'paying');
+      return !!d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && counts(p);
     };
     const l = (list ?? []).filter(inMonth);
     return { sent: l.filter((p) => p.from === me).reduce((a, p) => a + p.amount, 0), got: l.filter((p) => p.to === me).reduce((a, p) => a + p.amount, 0) };
@@ -74,7 +74,7 @@ export default function Wallet() {
           <T style={{ fontFamily: fonts.bold }}>Receive money on</T>
           {editing || !payout ? (
             <>
-              <T style={{ fontSize: 13, color: colors.muted }}>Add your Airtel Money or TNM Mpamba number so people can send you money. Only you can see it.</T>
+              <T style={{ fontSize: 13, color: colors.muted }}>Add your Airtel Money or TNM Mpamba number so people can send you money. People who send you money can see this number.</T>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <ScaledTextInput accessibilityLabel="Your mobile money number" value={number} onChangeText={setNumber} keyboardType="phone-pad" placeholder="099… or 088…" placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, fontSize: 16 }} />
                 <Pressable accessibilityRole="button" onPress={saveNumber} style={{ minHeight: 50, paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.navy, justifyContent: 'center' }}>
@@ -103,7 +103,7 @@ export default function Wallet() {
           {!shown.length && <T style={{ padding: 16, color: colors.muted }}>{list === null ? 'Loading…' : 'No money sent or received yet.'}</T>}
           {shown.map((p, i) => {
             const out = p.from === me;
-            const ok = p.status === 'paid' || p.status === 'paying';
+            const ok = counts(p);
             return (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderColor: colors.surface100 }}>
                 <View style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: out ? colors.dangerTint : colors.lime100 }}>
@@ -112,7 +112,7 @@ export default function Wallet() {
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: fonts.bold }} numberOfLines={1}>{out ? p.toName : p.fromName}</T>
                   <T style={{ fontSize: 12, color: ok ? colors.muted : colors.danger }}>
-                    {`${p.createdAt ? p.createdAt.toDate().toLocaleDateString() : ''}${p.note ? ` · ${p.note}` : ''}${ok ? '' : p.status === 'charging' ? ' · waiting for PIN' : ' · failed'}`}
+                    {`${p.createdAt ? p.createdAt.toDate().toLocaleDateString() : ''}${p.note ? ` · ${p.note}` : ''}${p.status === 'sent' ? ' · waiting for confirmation' : p.status === 'received' ? ' · received ✓' : p.status === 'not_received' ? ' · not received' : ok ? '' : p.status === 'charging' ? ' · waiting for PIN' : ' · failed'}`}
                   </T>
                 </View>
                 <T style={{ fontFamily: fonts.extrabold, color: out ? colors.ink : colors.lime600 }}>{`${out ? '−' : '+'} ${mk(p.amount)}`}</T>
