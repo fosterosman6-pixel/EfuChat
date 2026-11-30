@@ -37,7 +37,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                   accessibilityRole="button"
                   accessibilityLabel="Create"
                   onPress={() => router.push('/create')}
-                  style={[styles.plus, { borderColor: dark ? colors.navy : colors.surface100 }]}
+                  style={styles.plus}
                 >
                   <Icon name="plus" color={colors.navy} size={38} />
                 </Pressable>
@@ -65,7 +65,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                     <Avatar name={profile?.name ?? 'Me'} uri={profile.photoURL} size={28} rounded={9} />
                   </View>
                 ) : (
-                  <Icon name={tab.icon} color={col} size={28} />
+                  <Icon name={tab.icon} color={col} size={32} />
                 )}
                 {route.name === 'chats' && unread > 0 && (
                   <View style={{ position: 'absolute', top: -8, right: -16, minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
@@ -87,12 +87,16 @@ const styles = StyleSheet.create({
   bar: { minHeight: 84, paddingTop: 12, backgroundColor: colors.navy, borderTopLeftRadius: 26, borderTopRightRadius: 26, flexDirection: 'row', alignItems: 'flex-start' },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 60 },
   plus: {
-    width: 74,
-    height: 70,
-    marginTop: -40,
+    width: 80,
+    height: 74,
+    marginTop: -34,
     borderRadius: 24,
     backgroundColor: colors.lime,
-    borderWidth: 4,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
     alignItems: 'center',
     justifyContent: 'center',
   },
