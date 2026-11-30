@@ -27,6 +27,12 @@ The final message of the deploy says which lines were checked and which were not
 19. **Lock down uploads** - never let an uploaded file run as code: check type and size, store uploads away from the app code, serve them as plain files (nosniff), and never execute or render them as pages.
 20. **Least access** - keys and accounts get only the access they need, so a stolen one cannot reach the whole cloud account; rotate keys that may have leaked.
 21. **Watch for AI attack traffic** - (from the "AI pentest tool the FBI is warning about" video: autonomous tools like ARTEX probe many endpoints fast, guess logins, and try the same request with many small changes) rate-limit logins and public functions, keep logs, and review them for bursts of probing: many 401/403/404 from one address, sweeps of many paths, repeated failed logins. A daily read-only log check runs as a scheduled task; the public Agentic Attack Detections rules list what to look for.
+22. **Right method and status code** - (from the "Backend interview" video, 1 of 6 concepts shown: HTTP and APIs) GET only reads, POST creates, PUT/PATCH changes, DELETE removes; never change data on a GET. Return the honest code: 200 worked, 400 bad input, 401 not signed in, 403 not allowed, 500 our fault.
+23. **Who you are, then what you may do** - sign-in (authentication) and permission (authorization) are two separate checks; do both on the server for every request, never only in the app screen.
+24. **Index what you search by** - index the columns used to find, join and sort rows (like a book index) and check slow queries; every index makes writes slower and uses storage, so do not index everything.
+25. **Both sides or neither** - a money move or any multi-step change (debit and credit, booking and payment) runs in one database transaction: all of it works or none of it does.
+26. **Two at once** - when two people act on the same thing together (two buyers, one seat), only one may win: lock the row or use a unique rule or a conditional update, and test with two simultaneous requests.
+27. **Cache with care** - cache results that are asked often and change rarely (for example Redis or an edge cache), always with an expiry and a clear-on-change; never put one person's private data in a shared cache.
 
 ## C. This project's own rules (never skip)
 - Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
