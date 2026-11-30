@@ -7,6 +7,7 @@ import { colors, fonts } from '../lib/theme';
 import { Icon } from './ui';
 import { useEffect, useState } from 'react';
 import { subscribeChats } from '../lib/chats';
+import { subscribeOrders } from '../lib/orders';
 import { useSession } from '../lib/session';
 
 const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
@@ -16,18 +17,18 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   me: { icon: 'person', label: 'Me' },
 };
 
-/** Full-width navy bar along the bottom: Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
+/** Flat full-width navy bar along the bottom (TikTok style): Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
 export function TabBar({ state, onTab }: { state: { index: number; routes: { key: string; name: string }[] }; onTab: (routeKey: string) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
   const { user } = useSession();
   const [unread, setUnread] = useState(0);
   useEffect(() => (user ? subscribeChats(user.uid, (cs) => setUnread(cs.reduce((n, c) => n + ((c.unread?.[user.uid] ?? 0) > 0 ? 1 : 0), 0))) : undefined), [user]);
-  const dark = false;
+  const [newOrders, setNewOrders] = useState(0);
+  useEffect(() => (user ? subscribeOrders(user.uid, 'seller', (o) => setNewOrders((o ?? []).filter((x) => x.status === 'new').length)) : undefined), [user]);
 
   return (
-    <View style={[styles.wrap, { backgroundColor: dark ? colors.navy : colors.surface100 }]}>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 4) }]}>
         {state.routes.flatMap((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return [];
@@ -38,21 +39,24 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={route.name === 'chats' && unread ? `Chats, ${unread} unread` : undefined}
+              accessibilityLabel={route.name === 'chats' && unread ? `Chats, ${unread} unread` : route.name === 'market' && newOrders ? `Market, ${newOrders} new orders` : undefined}
               onPress={() => {
                 if (!focused) onTab(route.key);
               }}
               style={styles.slot}
             >
               <View>
-                <Icon name={tab.icon} color={col} size={34} />
+                <Icon name={tab.icon} color={col} size={28} />
                 {route.name === 'chats' && unread > 0 && (
-                  <View style={{ position: 'absolute', top: -8, right: -16, minWidth: 24, height: 24, paddingHorizontal: 5, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ position: 'absolute', top: -7, right: -16, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{unread > 99 ? '99+' : unread}</Text>
                   </View>
                 )}
+                {route.name === 'market' && newOrders > 0 && (
+                  <View style={{ position: 'absolute', top: -2, right: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy }} />
+                )}
               </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 16, fontFamily: focused ? fonts.extrabold : fonts.regular }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 14, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
             </Pressable>
           );
           // The + sits in the middle, after Chats; it opens Create and is not a page you can swipe to.
@@ -60,32 +64,25 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
           return [
             item,
             <View key="plus" style={styles.slot}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Create" onPress={() => router.push('/create')} style={styles.plus}>
-                <Icon name="plus" color={colors.navy} size={38} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
+                <Icon name="plus" color={colors.navy} size={28} />
               </Pressable>
             </View>,
           ];
         })}
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: 10 },
-  bar: { minHeight: 84, paddingTop: 12, backgroundColor: colors.navy, borderTopLeftRadius: 26, borderTopRightRadius: 26, flexDirection: 'row', alignItems: 'flex-start' },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 60 },
+  // Flat, full width, like TikTok: no round top, nothing floats over the feed.
+  bar: { paddingTop: 6, backgroundColor: colors.navy, borderTopWidth: 1, borderTopColor: colors.navy700, flexDirection: 'row', alignItems: 'center' },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52 },
   plus: {
-    width: 80,
-    height: 74,
-    marginTop: -34,
-    borderRadius: 24,
+    width: 58,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.lime,
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
     alignItems: 'center',
     justifyContent: 'center',
   },
