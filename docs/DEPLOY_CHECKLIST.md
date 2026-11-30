@@ -33,6 +33,7 @@ The final message of the deploy says which lines were checked and which were not
 25. **Both sides or neither** - a money move or any multi-step change (debit and credit, booking and payment) runs in one database transaction: all of it works or none of it does.
 26. **Two at once** - when two people act on the same thing together (two buyers, one seat), only one may win: lock the row or use a unique rule or a conditional update, and test with two simultaneous requests.
 27. **Cache with care** - cache results that are asked often and change rarely (for example Redis or an edge cache), always with an expiry and a clear-on-change; never put one person's private data in a shared cache.
+28. **Grill the feature first** - before building a new feature, answer one question at a time and write the answers down: who is it for, what do they see when the list is empty, what happens when it fails or is slow, who is not allowed to use it. Build only after the answers are clear.
 
 ## C. This project's own rules (never skip)
 - Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
