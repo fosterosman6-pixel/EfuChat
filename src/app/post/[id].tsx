@@ -5,6 +5,7 @@ import { FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostCard } from '../../components/PostCard';
 import { Avatar, Header, Icon, T, ScaledTextInput } from '../../components/ui';
+import { UserAvatar } from '../../components/UserAvatar';
 import { addComment, ago, deleteComment, subscribeComments, subscribePost } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
@@ -126,7 +127,7 @@ function CommentRow({ c, mine, postOwner, onReply, onDelete }: { c: Comment; min
   return (
     <View style={{ flexDirection: 'row', gap: 10, paddingLeft: c.parentId ? 44 : 0 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${c.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: c.uid } })}>
-        <Avatar name={c.name} size={34} rounded={11} />
+        <UserAvatar uid={c.uid} name={c.name} size={40} rounded={13} />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, borderTopLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8 }}>

@@ -5,6 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PersonRow } from '../components/PersonRow';
 import { Avatar, Button, Card, Header, Icon, IconButton, Row, SectionLabel, T, Tile, ScaledTextInput } from '../components/ui';
+import { UserAvatar } from '../components/UserAvatar';
 import { findUserByPhone, openDirectChat, type Person } from '../lib/chats';
 import { findUserByHandle, INVITE_TEXT, myDialCode, normalise, type PhoneContact } from '../lib/contacts';
 import type { IconName } from '../lib/icons';
@@ -166,7 +167,7 @@ export default function NewChat() {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: 16 }}>
                   {recent.slice(0, 10).map((p) => (
                     <Pressable key={p.uid} accessibilityRole="button" accessibilityLabel={`Chat with ${p.name}`} onPress={() => open(p)} style={{ alignItems: 'center', gap: 4, width: 60 }}>
-                      <Avatar name={p.name} size={52} rounded={17} />
+                      <UserAvatar uid={p.uid} name={p.name} size={52} rounded={17} />
                       <T style={{ fontSize: 12, fontFamily: fonts.bold }} numberOfLines={1}>
                         {p.name.split(' ')[0]}
                       </T>

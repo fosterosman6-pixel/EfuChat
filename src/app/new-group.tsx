@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Card, Header, Icon, Row, SectionLabel, T, Tile, Toggle, ScaledTextInput } from '../components/ui';
+import { UserAvatar } from '../components/UserAvatar';
 import { addGroupMembers, createGroup, subscribeChat, updateGroup, type Person } from '../lib/chats';
 import { avatarDataUri } from '../lib/media';
 import { usePeople } from '../lib/people';
@@ -145,7 +146,7 @@ export default function NewGroup() {
             {picked.map((p) => (
               <Pressable key={p.uid} accessibilityRole="button" accessibilityLabel={`Remove ${p.name}`} onPress={() => toggle(p)} style={{ alignItems: 'center', gap: 4, width: 56 }}>
                 <View>
-                  <Avatar name={p.name} size={50} rounded={16} />
+                  <UserAvatar uid={p.uid} name={p.name} size={50} rounded={16} />
                   <View style={{ position: 'absolute', top: -4, right: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name="close" color="#FFFFFF" size={12} />
                   </View>
@@ -171,7 +172,7 @@ export default function NewGroup() {
               return (
                 <Row
                   key={p.uid}
-                  left={<Avatar name={p.name} size={42} rounded={13} />}
+                  left={<UserAvatar uid={p.uid} name={p.name} size={42} rounded={13} />}
                   title={p.name}
                   subtitle={p.sub}
                   onPress={() => toggle(p)}

@@ -2,7 +2,8 @@ import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc, writeBat
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { Avatar, Chip, Header, IconButton, T, Tile } from '../components/ui';
+import { Chip, Header, IconButton, T, Tile } from '../components/ui';
+import { UserAvatar } from '../components/UserAvatar';
 import { db } from '../lib/firebase';
 import type { IconName } from '../lib/icons';
 import { ago } from '../lib/posts';
@@ -81,7 +82,7 @@ export default function Notifications() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: item.read ? '#FFFFFF' : colors.lime100 }}
             >
               <View>
-                {item.actorName ? <Avatar name={item.actorName} size={44} /> : <Tile name={ic.icon} bg={ic.bg} fg={ic.fg} size={44} />}
+                {item.actorName ? <UserAvatar uid={item.actorUid} name={item.actorName} size={44} /> : <Tile name={ic.icon} bg={ic.bg} fg={ic.fg} size={44} />}
                 {item.actorName && (
                   <View style={{ position: 'absolute', right: -9, bottom: -9, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 999 }}>
                     <Tile name={ic.icon} bg={ic.bg} fg={ic.fg} size={22} />

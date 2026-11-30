@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pre
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
 import { Avatar, Icon, IconButton, T } from '../components/ui';
+import { UserAvatar } from '../components/UserAvatar';
 import { setFollowing, useBlocked, useFollowing } from '../lib/follows';
 import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../lib/posts';
 import { loadReels, reelUrl, REELS_ENABLED } from '../lib/reels';
@@ -199,7 +200,7 @@ function CommentsSheet({ post, onClose }: { post: Post; onClose: () => void }) {
             {list.length === 0 && <T style={{ color: colors.muted, fontSize: 16, textAlign: 'center' }}>No comments yet. Say something nice.</T>}
             {list.map((c) => (
               <View key={c.id} style={{ flexDirection: 'row', gap: 10 }}>
-                <Avatar name={c.name} size={44} rounded={22} />
+                <UserAvatar uid={c.uid} name={c.name} size={44} rounded={22} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontSize: 16 }}>
                     <T style={{ fontFamily: fonts.bold }}>{c.name}</T>

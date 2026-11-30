@@ -7,7 +7,8 @@ import { useTextScale } from '../lib/prefs';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 import type { Post } from '../lib/types';
-import { Avatar, Icon, T } from './ui';
+import { Icon, T } from './ui';
+import { UserAvatar } from './UserAvatar';
 
 /** Text with #hashtags in lime green; tapping one opens Explore for that tag. */
 export function RichText({ text, size: base = 15 }: { text: string; size?: number }) {
@@ -152,7 +153,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, paddingBottom: 4, gap: 10, ...(post.sponsored ? { borderWidth: 2, borderColor: colors.lime } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })}>
-          <Avatar name={post.author.name} size={46} uri={photo} />
+          <UserAvatar uid={post.uid} name={post.author.name} size={46} uri={photo} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -226,7 +227,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow }: { 
                 }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: colors.surface100 }}
               >
-                <Avatar name={v.name} size={46} rounded={999} />
+                <UserAvatar uid={v.uid} name={v.name} size={46} rounded={999} />
                 <View style={{ flex: 1 }}>
                   <T style={{ fontFamily: fonts.bold, fontSize: 16 }} numberOfLines={1}>{v.name}</T>
                   {!!v.at && <T style={{ fontSize: 13, color: colors.muted }}>{ago(v.at)}</T>}
