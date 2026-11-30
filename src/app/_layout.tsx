@@ -21,6 +21,8 @@ import { SessionProvider, useSession } from '../lib/session';
 import { colors } from '../lib/theme';
 import { DialogHost } from '../components/Dialog';
 import { onCallNotificationPress } from '../lib/callRinger';
+import { CallSessionProvider, useCallSession } from '../lib/callSession';
+import { OngoingCallBar } from '../components/OngoingCallBar';
 
 export default function RootLayout() {
   const [loaded] = useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, OpenSans_800ExtraBold });
@@ -31,6 +33,7 @@ export default function RootLayout() {
       <LangProvider>
         <PrefsProvider>
           <SessionProvider>
+            <CallSessionProvider>
             <Presence />
             <IncomingCalls />
             <AppLock />
@@ -45,6 +48,8 @@ export default function RootLayout() {
               <Stack.Screen name="photo" options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
               <Stack.Screen name="call/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false, contentStyle: { backgroundColor: colors.navy } }} />
             </Stack>
+            <OngoingCallBar />
+            </CallSessionProvider>
           </SessionProvider>
         </PrefsProvider>
       </LangProvider>
@@ -65,7 +70,9 @@ function IncomingCalls() {
   const path = usePathname();
   const shown = useRef(new Set<string>());
   const onCall = useRef(false);
-  onCall.current = path.startsWith('/call/');
+  const session = useCallSession();
+  // Already in a call (even with the call screen closed): a second call does not take over the screen.
+  onCall.current = path.startsWith('/call/') || session.live;
 
   // Opened (or tapped) from the full-screen call notification.
   useEffect(() => {
