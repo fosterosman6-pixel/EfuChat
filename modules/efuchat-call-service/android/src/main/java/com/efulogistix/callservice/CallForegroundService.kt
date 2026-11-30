@@ -5,7 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -42,15 +44,28 @@ class CallForegroundService : Service() {
       .setCategory(Notification.CATEGORY_CALL)
       .build()
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-      if (video) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-      startForeground(NOTIFICATION_ID, notification, type)
-    } else {
-      startForeground(NOTIFICATION_ID, notification)
+    // Android only lets a microphone/camera service start once that permission is granted; asking for a type
+    // without it throws and would close the whole app. So only ask for what is granted, and never let it throw.
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        var type = 0
+        if (granted(Manifest.permission.RECORD_AUDIO)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if (video && granted(Manifest.permission.CAMERA)) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (type == 0) {
+          stopSelf()
+          return START_NOT_STICKY
+        }
+        startForeground(NOTIFICATION_ID, notification, type)
+      } else {
+        startForeground(NOTIFICATION_ID, notification)
+      }
+    } catch (e: Exception) {
+      stopSelf()
     }
     return START_NOT_STICKY
   }
+
+  private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
   override fun onDestroy() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)

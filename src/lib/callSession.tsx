@@ -76,6 +76,9 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
   const isVideo = call?.kind === 'video' && !voiceOnly;
   const live = status === 'ringing' || status === 'accepted';
   const statusNow = useRef(status);
+  const name = call ? (outgoing ? call.toName : call.fromName) : '';
+  const nameRef = useRef(name);
+  nameRef.current = name;
   statusNow.current = status;
 
   const open = useCallback((callId: string, answer = false) => {
@@ -157,6 +160,7 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     if (status !== 'accepted' || !id) return;
     let leave: (() => void) | undefined;
     let alive = true;
+    let serviceOn = false;
     (async () => {
       if (!(await micPermission())) {
         dialog('Microphone needed', 'Allow the microphone in settings to make calls.', [
@@ -172,6 +176,11 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (!alive) return;
+      // Now that the microphone (and camera) are allowed: the "call in progress" notification keeps them on in the background.
+      try {
+        startCallService(`EfuChat call with ${nameRef.current}`, 'Call in progress. Tap to return.', isVideo);
+        serviceOn = true;
+      } catch {}
       try {
         const stop = await joinVoice(
           id,
@@ -197,6 +206,7 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
       leave?.();
+      if (serviceOn) stopCallService();
       setConnected(false);
       setRemoteUid(null);
       setRemoteVideo(false);
@@ -220,13 +230,6 @@ export function CallSessionProvider({ children }: { children: ReactNode }) {
     };
   }, [call?.kind, outgoing, status]);
 
-  // While a call is connected: the "call in progress" notification keeps the microphone on in the background.
-  const name = call ? (outgoing ? call.toName : call.fromName) : '';
-  useEffect(() => {
-    if (status !== 'accepted') return;
-    startCallService(`EfuChat call with ${name}`, 'Call in progress. Tap to return.', isVideo);
-    return () => stopCallService();
-  }, [status, name, isVideo]);
 
   // Call timer.
   useEffect(() => {

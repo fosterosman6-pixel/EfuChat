@@ -1,6 +1,8 @@
 package com.efulogistix.callservice
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -12,6 +14,8 @@ class CallServiceModule : Module() {
 
     Function("start") { title: String, text: String, video: Boolean ->
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      // Without the microphone the service is not allowed to start, so do not try (it would close the app).
+      if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return@Function false
       val intent = Intent(context, CallForegroundService::class.java)
         .putExtra("title", title)
         .putExtra("text", text)
