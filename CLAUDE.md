@@ -19,7 +19,7 @@ EfuChat: chat, feed, stories, reels, market and send-money app for Malawi, a pro
 - Lint: `npx eslint src` (config `eslint.config.js`): 0 errors, 51 warnings. The warnings are the new React-compiler rules (state set in effects, refs read in render, `Date.now` in render); they are downgraded to warnings because rewriting them changes how chat, call and other screens behave and there is no device test yet. Fix them screen by screen. Lint can gate on errors.
 
 ## Untested areas (no automated tests)
-Every screen, the offline and push behaviour, calls, and all server functions (only the security rules and `token-worker/test-reels.mjs` have tests).
+Every screen, the offline and push behaviour, calls, and all server functions (only the security rules, `token-worker/test-reels.mjs` and `token-worker/test-erp.mjs` have tests).
 
 ## Storage rules
 - Reels no longer use Firebase Storage (see Known problems); the rest of `storage.rules` is for avatars, posts, stories and listings, which the app does not upload yet.
@@ -45,6 +45,9 @@ Every screen, the offline and push behaviour, calls, and all server functions (o
 ## Account deletion, privacy and terms (built, not deployed)
 - In the app: Me → Privacy and security → Delete my account (`src/app/delete-account.tsx`, `src/lib/account.ts`). The phone removes the profile, username, phone lookup, posts, stories, listings, key backup, leaves groups and deletes the login (asks for a new SMS code when the sign-in is older than 4 minutes). Messages in other chats stay, locked. Rules allow only the person to delete their own records (rules tests cover it).
 - Public pages live in the EfuLogistix repo, `company-site/efuchat/` (privacy, terms, delete-account), served at efulogistixtech.com/efuchat/privacy, /terms, /delete-account. The in-app Terms screen links to them. Keep the in-app text (`src/app/terms.tsx`) and the web pages in step. Web requests for deletion come by WhatsApp or email (no form).
+
+## Back office link
+- The CRM reads EfuChat through the Worker (`token-worker/`): `POST /erp/summary` and `/erp/people` with header `X-Erp-Key`, checked against the Worker secret `ERP_KEY_HASH` (30 Nov 2026). Not through Firebase functions (no Blaze). The "Messages from EfuLogistix and Technologies" switch (`settings.companyMessages` plus `settings.companyMessagesAt`) is not in the app yet, so opted-in is 0.
 
 ## Done means
 0. Run `docs/DEPLOY_CHECKLIST.md` before any deployment.

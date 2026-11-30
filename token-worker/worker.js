@@ -427,6 +427,118 @@ async function reelWrite(request, env, uid, pathname) {
   return json({ error: 'not found' }, 404);
 }
 
+
+// ---------- Back office (ERP) for EfuLogistix and Technologies: read-only summaries ----------
+// POST /erp/summary { p_day } and POST /erp/people { p_since, p_after?, p_limit? } with header X-Erp-Key.
+// The key is checked against ERP_KEY_HASH (secret: SHA-256 hex of the key); the key itself is kept
+// only in the back office settings. Both routes only read; never chats, posts or money details.
+const DAY_MS = 24 * 3600_000;
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+async function erpAllowed(env, got) {
+  if (!env.ERP_KEY_HASH || !got) return false;
+  const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(got)));
+  const want = String(env.ERP_KEY_HASH).toLowerCase();
+  if (h.length !== want.length) return false;
+  let diff = 0;
+  for (let i = 0; i < h.length; i++) diff |= h.charCodeAt(i) ^ want.charCodeAt(i);
+  return diff === 0;
+}
+const fsDocs = (env) => `projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+const ts = (ms) => ({ timestampValue: new Date(ms).toISOString() });
+const ff = (field, op, value) => ({ fieldFilter: { field: { fieldPath: field }, op, value } });
+const where = (...f) => (f.length === 1 ? f[0] : { compositeFilter: { op: 'AND', filters: f } });
+async function fsPost(env, token, path, body) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/${fsDocs(env)}${path}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`firestore ${path} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+}
+async function fsAggregate(env, token, collectionId, all, filter, agg = { count: {} }) {
+  const out = await fsPost(env, token, ':runAggregationQuery', {
+    structuredAggregationQuery: { structuredQuery: { from: [{ collectionId, allDescendants: all }], ...(filter ? { where: filter } : {}) }, aggregations: [{ alias: 'v', ...agg }] },
+  });
+  // The answer can come after progress messages that carry no result.
+  const hit = (Array.isArray(out) ? out : []).find((m) => m?.result?.aggregateFields?.v);
+  return Number(fsValue(hit?.result?.aggregateFields?.v)) || 0;
+}
+/** Every document matching, read in pages of 1,000 so nobody is cut off. */
+async function fsAll(env, token, collectionId, all, filter, orderField) {
+  const docs = [];
+  let cursor = null;
+  for (;;) {
+    const q = { from: [{ collectionId, allDescendants: all }], where: filter, orderBy: [{ field: { fieldPath: orderField } }, { field: { fieldPath: '__name__' } }], limit: 1000 };
+    if (cursor) q.startAt = { values: cursor, before: false };
+    const rows = (await fsPost(env, token, ':runQuery', { structuredQuery: q })).filter((x) => x.document).map((x) => x.document);
+    docs.push(...rows);
+    if (rows.length < 1000) return docs;
+    const last = rows[rows.length - 1];
+    const raw = orderField.split('.').reduce((f, k, i) => (i === 0 ? f?.[k] : f?.mapValue?.fields?.[k]), last.fields);
+    cursor = [raw, { referenceValue: last.name }];
+  }
+}
+function malawiDay(v) {
+  const day = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : new Date(Date.now() + 2 * 3600_000).toISOString().slice(0, 10);
+  const from = Date.parse(`${day}T00:00:00+02:00`);
+  return { day, from, to: from + DAY_MS };
+}
+export async function erpSummary(env, origin, body) {
+  const { day, from, to } = malawiDay(body?.p_day);
+  const token = await googleToken(env, origin);
+  const range = (f) => where(ff(f, 'GREATER_THAN_OR_EQUAL', ts(from)), ff(f, 'LESS_THAN', ts(to)));
+  const [active, joined, listings, reports, optedIn, fees] = await Promise.all([
+    fsAggregate(env, token, 'users', false, range('lastActiveAt')),
+    fsAggregate(env, token, 'users', false, range('createdAt')),
+    fsAggregate(env, token, 'listings', false, range('createdAt')),
+    fsAggregate(env, token, 'reports', false, ff('status', 'EQUAL', { stringValue: 'open' })),
+    // The "Messages from EfuLogistix and Technologies" switch (settings.companyMessages) in users/{uid}/private/account.
+    fsAggregate(env, token, 'private', true, ff('settings.companyMessages', 'EQUAL', { booleanValue: true })),
+    fsAggregate(env, token, 'ledger', false, range('createdAt'), { sum: { field: { fieldPath: 'feeMWK' } } }),
+  ]);
+  return { day, stats: { active_users: active, new_users: joined, listings_new: listings, reports_open: reports, market_fees: fees, messages_opted_in: optedIn } };
+}
+export async function erpPeople(env, origin, body) {
+  const sinceMs = Date.parse(String(body?.p_since ?? ''));
+  const since = ts(Number.isFinite(sinceMs) ? sinceMs : 0);
+  const after = typeof body?.p_after === 'string' ? body.p_after : '';
+  const limit = Math.max(1, Math.min(Number(body?.p_limit) || 1000, 5000));
+  const token = await googleToken(env, origin);
+  const [active, joined, consent] = await Promise.all([
+    fsAll(env, token, 'users', false, ff('lastActiveAt', 'GREATER_THAN_OR_EQUAL', since), 'lastActiveAt'),
+    fsAll(env, token, 'users', false, ff('createdAt', 'GREATER_THAN_OR_EQUAL', since), 'createdAt'),
+    fsAll(env, token, 'private', true, ff('settings.companyMessagesAt', 'GREATER_THAN_OR_EQUAL', since), 'settings.companyMessagesAt'),
+  ]);
+  const base = fsDocs(env);
+  const uidOf = (name) => name.slice(base.length + 1).split('/')[1];
+  const uids = new Set([...active, ...joined].map((d) => uidOf(d.name)));
+  for (const p of consent) if (/\/users\/[^/]+\/private\/account$/.test(p.name)) uids.add(uidOf(p.name));
+  const ids = [...uids];
+  const docs = new Map();
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150);
+    const names = part.flatMap((u) => [`${base}/users/${u}`, `${base}/users/${u}/private/account`]);
+    for (const r of await fsPost(env, token, ':batchGet', { documents: names })) if (r.found) docs.set(r.found.name, fsFields(r.found.fields || {}));
+  }
+  const iso = (ms) => (typeof ms === 'number' && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+  return ids
+    .map((u) => ({ u: docs.get(`${base}/users/${u}`), p: docs.get(`${base}/users/${u}/private/account`) }))
+    .filter(({ u, p }) => u && p && typeof p.phone === 'string')
+    .map(({ u, p }) => ({
+      phone: p.phone,
+      name: u.name ?? null,
+      role: u.accountType ?? 'personal',
+      joined_at: iso(u.createdAt),
+      last_active_at: iso(u.lastActiveAt),
+      count: Number(u.counts?.sales) || 0,
+      messages_consent: p.settings?.companyMessages === true,
+    }))
+    .filter((x) => x.phone > after)
+    .sort((a, b) => (a.phone < b.phone ? -1 : a.phone > b.phone ? 1 : 0))
+    .slice(0, limit);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -446,6 +558,16 @@ export default {
         return json({ error: 'sign in required' }, 401);
       }
       return reelWrite(request, env, ruid, url.pathname);
+    }
+    if (request.method === 'POST' && (url.pathname === '/erp/summary' || url.pathname === '/erp/people')) {
+      if (!(await erpAllowed(env, request.headers.get('x-erp-key') || ''))) return json({ error: 'no' }, 401);
+      const body = await request.json().catch(() => ({}));
+      try {
+        return json(url.pathname === '/erp/summary' ? await erpSummary(env, origin, body) : await erpPeople(env, origin, body));
+      } catch (e) {
+        console.error('erp failed', String(e));
+        return json({ error: 'not available' }, 502);
+      }
     }
     if (request.method !== 'POST' || !['/token', '/notify', '/signout-all', '/pay/start', '/pay/status'].includes(url.pathname)) return json({ error: 'not found' }, 404);
     let uid;
