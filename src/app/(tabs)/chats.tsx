@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRefresh } from '../../lib/useRefresh';
 import { Wordmark } from '../../components/Logo';
 import { StoriesRow } from '../../components/StoriesRow';
-import { Avatar, Chip, Header, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
+import { Avatar, Chip, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
 import { dialog } from '../../components/Dialog';
 import { chatTitle, setMuted, shortTime, subscribeChats, whoIsTyping } from '../../lib/chats';
 import { useLang } from '../../lib/i18n';
@@ -23,6 +24,7 @@ const MAX_PINS = 3;
 export default function Chats() {
   const { t } = useLang();
   const { user, profile } = useSession();
+  const insets = useSafeAreaInsets();
   const [chats, setChats] = useState<Chat[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [loadError, setLoadError] = useState('');
@@ -70,23 +72,23 @@ export default function Chats() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
-            <T style={{ color: colors.soft, fontSize: 13 }}>
-              {t(new Date().getHours() < 12 ? 'greeting' : new Date().getHours() < 17 ? 'greetingAfternoon' : 'greetingEvening')}, {firstName}
-            </T>
-            <Wordmark size={22} />
+            <Wordmark size={24} />
           </View>
+          <IconButton name="qr" label="Scan a QR code" onPress={() => router.push('/scan')} />
           <IconButton name="plus" label={t('newChat')} onPress={() => router.push('/new-chat')} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginHorizontal: 8, marginTop: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#FFFFFF' }}>
+      </View>
+      <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, borderBottomWidth: 8, borderColor: colors.surface100 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginHorizontal: 12, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface100 }}>
           <Icon name="search" color={colors.muted} size={20} />
           <ScaledTextInput
             accessibilityLabel="Search chats"
             value={q}
             onChangeText={setQ}
-            placeholder="Search chats"
+            placeholder={firstName ? `Search chats, ${firstName}` : 'Search chats'}
             placeholderTextColor={colors.muted}
             returnKeyType="search"
             style={{ flex: 1, fontSize: 16, color: colors.ink, paddingVertical: 10 }}
@@ -97,21 +99,23 @@ export default function Chats() {
             </Pressable>
           )}
         </View>
-        <StoriesRow />
-      </Header>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, padding: 16, paddingBottom: 8 }}>
-        <Chip label="All" active={filter === 'all'} onPress={() => setFilter('all')} />
-        <Chip label={unreadCount ? `Unread · ${unreadCount}` : 'Unread'} active={filter === 'unread'} onPress={() => setFilter('unread')} />
-        <Chip label="Groups" active={filter === 'groups'} onPress={() => setFilter('groups')} />
-        <Chip label="People" active={filter === 'people'} onPress={() => setFilter('people')} />
-      </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}>
+          <Chip label="All" active={filter === 'all'} onPress={() => setFilter('all')} />
+          <Chip label={unreadCount ? `Unread · ${unreadCount}` : 'Unread'} active={filter === 'unread'} onPress={() => setFilter('unread')} />
+          <Chip label="Groups" active={filter === 'groups'} onPress={() => setFilter('groups')} />
+          <Chip label="People" active={filter === 'people'} onPress={() => setFilter('people')} />
+        </ScrollView>
+        <View style={{ paddingHorizontal: 6, paddingBottom: 10 }}>
+          <StoriesRow light />
+        </View>
+      </View>
 
       <FlatList
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
         data={shown}
         keyExtractor={(c) => c.id}
-        contentContainerStyle={{ paddingHorizontal: 12, gap: 8, paddingBottom: 16 }}
+        style={{ backgroundColor: '#FFFFFF' }}
+        contentContainerStyle={{ paddingBottom: 16 }}
         ListEmptyComponent={
           q.trim() ? (
             <View style={{ alignItems: 'center', gap: 12, marginTop: 40, paddingHorizontal: 24 }}>
@@ -125,7 +129,7 @@ export default function Chats() {
           )
         }
         renderItem={({ item, index }) => (
-          <View style={{ gap: 6 }}>
+          <View>
             {pinnedShown > 0 && index === 0 && <Section icon="pin" label="PINNED" />}
             {pinnedShown > 0 && index === pinnedShown && <Section label="ALL CHATS" />}
             <ChatCard
@@ -152,9 +156,9 @@ export default function Chats() {
 
 function Section({ label, icon }: { label: string; icon?: 'pin' }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingTop: 4 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 }}>
       {icon && <Icon name={icon} color={colors.muted} size={15} />}
-      <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>{label}</T>
+      <T style={{ fontSize: 14, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>{label}</T>
     </View>
   );
 }
@@ -180,7 +184,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
       onPress={() => router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, backgroundColor: pressed ? colors.lime100 : '#FFFFFF', borderRadius: 18 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 14, backgroundColor: pressed ? colors.lime100 : '#FFFFFF' })}
     >
       {group ? (
         <View>
@@ -201,31 +205,31 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
           {online && <View style={{ position: 'absolute', right: 1, bottom: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: '#22C55E', borderWidth: 3, borderColor: '#FFFFFF' }} />}
         </View>
       )}
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4, paddingVertical: 14, paddingRight: 14, borderBottomWidth: 1, borderColor: colors.surface100 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <T style={{ fontFamily: fonts.bold, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>
+            <T style={{ fontFamily: fonts.bold, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>
               {title}
             </T>
             {group && (
               <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface100 }}>
-                <T style={{ fontSize: 11, fontFamily: fonts.extrabold, color: colors.muted }}>Group</T>
+                <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.muted }}>Group</T>
               </View>
             )}
           </View>
-          <T style={{ fontSize: 12, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
+          <T style={{ fontSize: 13, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T style={{ flex: 1, fontSize: 14, color: typing.length ? colors.lime600 : colors.muted, fontFamily: typing.length ? fonts.bold : fonts.regular }} numberOfLines={1}>
-            {!typing.length && fromMe && <T style={{ fontSize: 14, fontFamily: fonts.extrabold, color: read ? colors.lime600 : colors.muted }}>{read ? '✓✓ ' : '✓ '}</T>}
-            {!typing.length && !!sender && <T style={{ fontSize: 14, fontFamily: fonts.bold, color: colors.ink }}>{sender}</T>}
+          <T style={{ flex: 1, fontSize: 15, color: typing.length ? colors.lime600 : colors.muted, fontFamily: typing.length ? fonts.bold : fonts.regular }} numberOfLines={1}>
+            {!typing.length && fromMe && <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: read ? colors.lime600 : colors.muted }}>{read ? '✓✓ ' : '✓ '}</T>}
+            {!typing.length && !!sender && <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.ink }}>{sender}</T>}
             {text}
           </T>
           {pinned && <Icon name="pin" color={colors.muted} size={16} />}
           {muted && <Icon name="bell" color={colors.muted} size={16} />}
           {unread > 0 && (
             <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 999, backgroundColor: muted ? colors.soft : colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontSize: 12, fontFamily: fonts.extrabold, color: colors.navy }}>{unread > 99 ? '99+' : String(unread)}</T>
+              <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.navy }}>{unread > 99 ? '99+' : String(unread)}</T>
             </View>
           )}
         </View>

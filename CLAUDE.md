@@ -75,3 +75,10 @@ Checklist item 28 answers, written before building:
 - Not allowed: blocked people are filtered out of posts and reels; story reading is limited by firestore.rules. No new writes, so no rule change.
 - Quick buttons are Post, Reel and Sell. "Photo" from the mockup became "Post" because photo posts are not built yet (create-post shows Photo as "soon").
 - Pieces: `StoryCards` (src/components/StoriesRow.tsx), `ReelsStrip` (src/components/ReelsStrip.tsx), `PostCard flat` with the counts line and the Like / Comment / Tip / Share row. Chats still uses the round `StoriesRow`.
+
+## Chat, Me and Market in the Home style (30 Nov 2026)
+Item 28 answers: same users and data as before, no new writes or rules. Empty states kept (no chats / nothing for sale / nothing matches with Clear filters). Load errors kept (chats show the error and "pull down"). Pull to refresh kept on Chat and Market.
+- All three use the slim navy top bar (no rounded header) and the flat TikTok-style bottom bar.
+- Chat: QR scan + new chat in the bar; search, chips and `StoriesRow light` on white; chats are a flat list with dividers. The greeting line was dropped.
+- Me: QR in the bar; white profile card (photo opens the viewer, counts, View my profile / Edit profile); shortcuts are a compact 2×2; the "Edit profile" row in YOU was removed because the button replaces it. Settings cards are unchanged.
+- Market: Sell / Town / Filters / Sort / Deals chips scroll sideways and never cut off; categories are chips; the "Sell something today" banner was replaced by the Sell chip; cards are edge to edge with the heart on the photo.

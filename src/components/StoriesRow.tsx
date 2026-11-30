@@ -17,7 +17,7 @@ export function useStoryGroups() {
 }
 
 /** "Your story" (with my photo) plus a ring per person with live stories. */
-export function StoriesRow() {
+export function StoriesRow({ light }: { light?: boolean } = {}) {
   const { t } = useLang();
   const { user, profile } = useSession();
   const groups = useStoryGroups();
@@ -34,6 +34,7 @@ export function StoriesRow() {
         hasStories={!!mine}
         onView={() => user && router.push({ pathname: '/story/[uid]', params: { uid: user.uid } })}
         onAdd={() => router.push('/new-story')}
+        light={light}
       />
       {others.map((g) => (
         <StoryRing
@@ -42,6 +43,7 @@ export function StoriesRow() {
           uri={people[g.uid]?.photoURL}
           label={g.name.split(' ')[0]}
           seen={g.seen}
+          light={light}
           onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
         />
       ))}

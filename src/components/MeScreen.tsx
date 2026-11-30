@@ -8,7 +8,7 @@ import Constants from 'expo-constants';
 import { Linking, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WallpaperPicker, WALLPAPERS } from './Wallpaper';
-import { Avatar, Card, Header, Icon, IconButton, Row, SectionLabel, T, Tile, Toggle } from './ui';
+import { Avatar, Card, Icon, IconButton, Row, SectionLabel, T, Tile, Toggle } from './ui';
 import { auth } from '../lib/firebase';
 import { subscribeMyCalls } from '../lib/calls';
 import { followCounts } from '../lib/follows';
@@ -87,48 +87,53 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tab ? 14 : 0, paddingRight: 6 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
-          <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 24, padding: 2 }}>
-            <Avatar name={profile?.name ?? 'Me'} size={74} rounded={20} uri={profile?.photoURL} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <T style={{ color: '#FFFFFF', fontSize: 23, fontFamily: fonts.extrabold }} numberOfLines={1}>
-              {profile?.name}
-            </T>
-            <T style={{ color: colors.soft, fontSize: 15 }} numberOfLines={1}>
-              {[user?.phoneNumber, profile?.about].filter(Boolean).join(' · ')}
-            </T>
-            {!!profile?.town && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <Icon name="pin" color={colors.lime} size={15} />
-                <T style={{ color: colors.lime, fontSize: 15, fontFamily: fonts.bold }}>{profile.town}</T>
-              </View>
-            )}
-          </View>
+          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Me</T>
+          <IconButton name="qr" label="My QR code" onPress={() => router.push({ pathname: '/scan', params: { tab: 'mine' } })} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 16 }}>
-          {([['Posts', counts.posts], ['Reels', counts.reels], ['Followers', counts.followers], ['Following', counts.following]] as [string, number][]).map(([k, n]) => (
-            <View key={k} style={{ alignItems: 'center' }}>
-              <T style={{ color: '#FFFFFF', fontSize: 21, fontFamily: fonts.extrabold }}>{n.toLocaleString('en-US')}</T>
-              <T style={{ color: colors.soft, fontSize: 13 }}>{k}</T>
-            </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Pressable accessibilityRole="button" onPress={() => me && router.push({ pathname: '/profile/[uid]', params: { uid: me } })} style={{ flex: 1, minHeight: 52, borderRadius: 14, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-            <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 16 }}>View my profile</T>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/scan', params: { tab: 'mine' } })} style={{ flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 2, borderColor: colors.lime, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="qr" color="#FFFFFF" size={18} />
-            <T style={{ fontFamily: fonts.extrabold, color: '#FFFFFF', fontSize: 16 }}>My QR code</T>
-          </Pressable>
-        </View>
-      </Header>
+      </View>
 
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 12, paddingTop: 14 }}>
+        <View style={{ backgroundColor: '#FFFFFF', padding: 14, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 999, padding: 2 }}>
+              <Avatar name={profile?.name ?? 'Me'} size={66} rounded={999} uri={profile?.photoURL} />
+            </Pressable>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T style={{ fontSize: 21, fontFamily: fonts.extrabold }} numberOfLines={1}>
+                {profile?.name}
+              </T>
+              <T style={{ color: colors.muted, fontSize: 15 }} numberOfLines={1}>
+                {[user?.phoneNumber, profile?.about].filter(Boolean).join(' · ')}
+              </T>
+              {!!profile?.town && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                  <Icon name="pin" color={colors.lime600} size={15} />
+                  <T style={{ color: colors.lime600, fontSize: 15, fontFamily: fonts.bold }}>{profile.town}</T>
+                </View>
+              )}
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderColor: colors.surface100, paddingTop: 10 }}>
+            {([['Posts', counts.posts], ['Reels', counts.reels], ['Followers', counts.followers], ['Following', counts.following]] as [string, number][]).map(([k, n]) => (
+              <View key={k} style={{ alignItems: 'center' }}>
+                <T style={{ fontSize: 20, fontFamily: fonts.extrabold }}>{n.toLocaleString('en-US')}</T>
+                <T style={{ color: colors.muted, fontSize: 14 }}>{k}</T>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => me && router.push({ pathname: '/profile/[uid]', params: { uid: me } })} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+              <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 16 }} fit numberOfLines={1}>View my profile</T>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: colors.surface100, alignItems: 'center', justifyContent: 'center' }}>
+              <T style={{ fontFamily: fonts.extrabold, fontSize: 16 }} fit numberOfLines={1}>Edit profile</T>
+            </Pressable>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, marginTop: 8, backgroundColor: '#FFFFFF' }}>
           <Quick icon="wallet" title="Wallet" sub="Send money · history" onPress={() => router.push('/wallet')} />
           <Quick
             icon="store"
@@ -143,7 +148,6 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
 
         <SectionLabel>YOU</SectionLabel>
         <Card>
-          <Row left={<Tile name="person" bg={colors.lime100} fg={colors.navy} />} title="Edit profile" subtitle="Photo, name, username, about and town" right={chev} onPress={() => router.push('/edit-profile')} />
           <Row left={<Tile name="lock" bg={colors.lime100} fg={colors.navy} />} title="Privacy and security" subtitle="Last seen, read ticks, calls, app lock, encryption PIN" right={chev} onPress={() => router.push('/privacy')} last />
         </Card>
 
@@ -243,12 +247,12 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
                   <View style={{ alignSelf: 'stretch', height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}>
                     <Text style={{ fontFamily: fonts.extrabold, fontSize: s === 'xl' ? 30 : s === 'large' ? 25 : 20, color: on ? '#FFFFFF' : colors.ink }}>Aa</Text>
                   </View>
-                  <T style={{ fontSize: 13, fontFamily: on ? fonts.bold : fonts.regular }}>{label}</T>
+                  <T style={{ fontSize: 15, fontFamily: on ? fonts.bold : fonts.regular }}>{label}</T>
                 </Pressable>
               );
             })}
           </View>
-          <T style={{ fontSize: 13, color: colors.muted }}>Your phone's own font size setting still applies on top.</T>
+          <T style={{ fontSize: 14, color: colors.muted }}>Your phone's own font size setting still applies on top.</T>
         </View>
       </Modal>
     </View>
@@ -261,20 +265,22 @@ function Quick({ icon, title, sub, badge, onPress }: { icon: 'wallet' | 'store' 
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${badge ? `${badge}. ` : ''}${sub}`}
       onPress={onPress}
-      style={({ pressed }) => ({ width: '48.5%', flexGrow: 1, backgroundColor: pressed ? colors.lime100 : '#FFFFFF', borderRadius: 18, padding: 14, gap: 6 })}
+      style={({ pressed }) => ({ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, backgroundColor: pressed ? colors.lime100 : colors.surface100, borderRadius: 14, padding: 10 })}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: colors.lime100, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: colors.lime100, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} color={colors.navy} size={22} />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <T style={{ fontFamily: fonts.extrabold, fontSize: 17 }}>{title}</T>
-        {!!badge && (
-          <View style={{ paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: colors.danger }}>
-            <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
-          </View>
-        )}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T style={{ fontFamily: fonts.extrabold, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{title}</T>
+          {!!badge && (
+            <View style={{ paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.danger }}>
+              <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
+            </View>
+          )}
+        </View>
+        <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={1}>{sub}</T>
       </View>
-      <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={2}>{sub}</T>
     </Pressable>
   );
 }
