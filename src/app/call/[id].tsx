@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useReduceMotion } from '../../lib/reduceMotion';
 import { useEffect, useRef } from 'react';
 import { Animated, BackHandler, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,11 +30,13 @@ export default function CallScreen() {
   }, [id, answer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ringing pulse around the photo.
+  const reduceMotion = useReduceMotion();
   useEffect(() => {
+    if (reduceMotion) return;
     const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduceMotion]);
 
   // Close the screen shortly after the call finishes.
   useEffect(() => {

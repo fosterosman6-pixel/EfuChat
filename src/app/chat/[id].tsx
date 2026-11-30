@@ -1,4 +1,5 @@
 import { dialog } from '../../components/Dialog';
+import { useReduceMotion } from '../../lib/reduceMotion';
 import { NotReady } from '../../lib/e2ee';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -833,11 +834,13 @@ function Bubble({
 
 function TypingDots() {
   const a = useRef(new Animated.Value(0)).current;
+  const reduceMotion = useReduceMotion();
   useEffect(() => {
+    if (reduceMotion) return;
     const loop = Animated.loop(Animated.timing(a, { toValue: 3, duration: 900, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
-  }, [a]);
+  }, [a, reduceMotion]);
   return (
     <View accessibilityLabel="typing" style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 5, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}>
       {[0, 1, 2].map((i) => (
