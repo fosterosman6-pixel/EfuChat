@@ -455,3 +455,40 @@ test('delete my account: only my own records can be removed', async () => {
   await assertSucceeds(updateDoc(doc(as(B), 'chats', 'gl'), { members: [A] }));
   await assertSucceeds(deleteDoc(doc(as(A), 'users', A)));
 });
+
+test('groups: invite links (admin makes it; a newcomer may add only themselves with their own key copy)', async () => {
+  const C = 'carol';
+  phone[C] = '+265994444444';
+  await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'users', C), { ...profile('Carol Zulu'), createdAt: Timestamp.now() }));
+  await assertSucceeds(setDoc(doc(as(A), 'chats', 'gi'), { type: 'group', members: [A, B], names: { [A]: 'A', [B]: 'B' }, unread: { [A]: 0, [B]: 0 }, groupName: 'Crew', admins: [A], gv: 1, gkeys: { 1: { by: A, keys: { [A]: 'k', [B]: 'k' } } }, updatedAt: serverTimestamp() }));
+  const inv = { sealed: 'abc', epoch: 1, name: 'Crew', createdBy: A, createdAt: serverTimestamp() };
+  // only an admin makes, lists or removes invites
+  await assertFails(setDoc(doc(as(B), 'chats', 'gi', 'invites', 'i1'), { ...inv, createdBy: B }));
+  await assertFails(setDoc(doc(as(A), 'chats', 'gi', 'invites', 'i1'), { ...inv, epoch: 2 }));
+  await assertFails(setDoc(doc(as(A), 'chats', 'gi', 'invites', 'i1'), { ...inv, extra: 1 }));
+  await assertSucceeds(setDoc(doc(as(A), 'chats', 'gi', 'invites', 'i1'), inv));
+  await assertSucceeds(getDocs(collection(as(A), 'chats', 'gi', 'invites')));
+  await assertFails(getDocs(collection(as(C), 'chats', 'gi', 'invites')));
+  // anyone signed in who knows the id can read it
+  await assertSucceeds(getDoc(doc(as(C), 'chats', 'gi', 'invites', 'i1')));
+  const join = (over = {}) => ({
+    members: arrayUnion(C), [`names.${C}`]: 'Carol Zulu', [`unread.${C}`]: 0,
+    [`gkeys.1.keys.${C}`]: 'wrapped', [`gkeys.1.from.${C}`]: C, joinVia: 'i1', ...over,
+  });
+  // joining: works with a real invite, only as myself
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), join({ joinVia: 'nope' })));
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), join({ [`gkeys.1.keys.${B}`]: 'swapped' })));
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), join({ [`names.${B}`]: 'Hacked' })));
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), join({ admins: [C] })));
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), join({ members: arrayUnion(C, EVE) })));
+  await assertFails(updateDoc(doc(as(EVE), 'chats', 'gi'), join({ members: arrayUnion(EVE), joinVia: 'i1' })));
+  await assertSucceeds(updateDoc(doc(as(C), 'chats', 'gi'), join()));
+  // a member cannot set joinVia or change keys later
+  await assertFails(updateDoc(doc(as(C), 'chats', 'gi'), { joinVia: 'x' }));
+  // after the key changes (someone removed) the old invite no longer works
+  await assertSucceeds(updateDoc(doc(as(A), 'chats', 'gi'), { members: [A, C], gv: 2, 'gkeys.2': { by: A, keys: { [A]: 'k', [C]: 'k' } } }));
+  await assertFails(updateDoc(doc(as(B), 'chats', 'gi'), { members: arrayUnion(B), [`names.${B}`]: 'B', [`unread.${B}`]: 0, [`gkeys.2.keys.${B}`]: 'w', [`gkeys.2.from.${B}`]: B, joinVia: 'i1' }));
+  // admin removes the invite
+  await assertSucceeds(deleteDoc(doc(as(A), 'chats', 'gi', 'invites', 'i1')));
+  await assertFails(updateDoc(doc(as(B), 'chats', 'gi'), { members: arrayUnion(B), [`names.${B}`]: 'B', [`unread.${B}`]: 0, joinVia: 'i1' }));
+});

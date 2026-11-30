@@ -83,6 +83,14 @@ export function decryptFile(dataB64: string, keyB64: string): string {
   return b64(unseal(unb64(keyB64), unb64(dataB64)));
 }
 
+/** Invite links: the group key sealed with a secret that only lives in the link (never sent to the server). */
+export const newInviteSecret = () => b64(nacl.randomBytes(16)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function inviteKey(secret: string) {
+  return nacl.hash(utf8('efuchat-invite:' + secret)).slice(0, 32);
+}
+export const sealForInvite = (groupKey: Uint8Array, secret: string) => b64(seal(inviteKey(secret), groupKey));
+export const openFromInvite = (sealed: string, secret: string) => unseal(inviteKey(secret), unb64(sealed));
+
 /** Wraps a group key for one member (boxed from the sender to that member). */
 export function wrapKey(groupKey: Uint8Array, memberPk: Uint8Array, mySk: Uint8Array): string {
   const nonce = nacl.randomBytes(24);

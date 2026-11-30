@@ -47,7 +47,7 @@ export type Chat = {
   lastMessage?: { text: string; from: string; at: Ts | null; enc?: string; kv?: number };
   /** groups: current key epoch, and the group key of each epoch wrapped for each member (see e2ee.ts) */
   gv?: number;
-  gkeys?: Record<string, { by: string; keys: Record<string, string> }>;
+  gkeys?: Record<string, { by: string; keys: Record<string, string>; from?: Record<string, string> }>;
   unread?: Record<string, number>;
   /** when each member last read this chat (server time) */
   readAt?: Record<string, Ts>;

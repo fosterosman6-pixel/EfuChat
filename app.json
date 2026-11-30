@@ -70,6 +70,13 @@
         }
       ],
       [
+        "expo-camera",
+        {
+          "cameraPermission": "EfuChat uses the camera to scan EfuChat QR codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "EfuChat needs your photos so you can share them in chats and stories.",

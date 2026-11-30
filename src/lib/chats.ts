@@ -2,10 +2,12 @@ import {
   addDoc,
   arrayRemove,
   arrayUnion,
+  deleteDoc,
   deleteField,
   collection,
   doc,
   getDoc,
+  getDocs,
   increment,
   limit,
   onSnapshot,
@@ -16,7 +18,7 @@ import {
   updateDoc,
   where,
 } from '@react-native-firebase/firestore';
-import { decryptChat, decryptMessages, encryptPayload, encryptTextFor, encryptText, makeGroupKeys, rememberGroupKey, wrapCurrentGroupKey } from './e2ee';
+import { decryptChat, decryptMessages, encryptPayload, encryptTextFor, encryptText, makeGroupKeys, makeInviteSeal, joinWrap, rememberGroupKey, wrapCurrentGroupKey } from './e2ee';
 import { db } from './firebase';
 import { notify } from './push';
 import type { Chat, Message, ReplyRef, UserProfile } from './types';
@@ -227,12 +229,13 @@ export async function createGroup(me: Person, people: Person[], name: string, ad
 
 export async function addGroupMembers(chat: Chat, people: Person[]) {
   // New people get the current group key, wrapped for them (they read from this key on).
-  const { epoch, wrapped } = await wrapCurrentGroupKey(chat, people.map((p) => p.uid));
+  const { epoch, wrapped, by } = await wrapCurrentGroupKey(chat, people.map((p) => p.uid));
   const bumps: Record<string, unknown> = { members: arrayUnion(...people.map((p) => p.uid)), updatedAt: serverTimestamp() };
   for (const p of people) {
     bumps[`names.${p.uid}`] = p.name;
     bumps[`unread.${p.uid}`] = 0;
     bumps[`gkeys.${epoch}.keys.${p.uid}`] = wrapped[p.uid];
+    bumps[`gkeys.${epoch}.from.${p.uid}`] = by;
   }
   return updateDoc(doc(db, 'chats', chat.id), bumps);
 }
@@ -295,4 +298,72 @@ export function shortTime(ts: { toDate: () => Date } | null | undefined) {
   if (days === 1) return 'Yesterday';
   if (days < 7) return d.toLocaleDateString('en-GB', { weekday: 'short' });
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+
+// ---------- invite links ----------
+
+export const INVITE_BASE = 'https://efulogistixtech.com/efuchat/join#';
+/** The code in a link is "chatId.inviteId.secret". */
+export const inviteLink = (chatId: string, inviteId: string, secret: string) => `${INVITE_BASE}${chatId}.${inviteId}.${secret}`;
+export function parseInviteCode(text: string): { chatId: string; inviteId: string; secret: string } | null {
+  const m = text.trim().match(/(?:join[#/])?([A-Za-z0-9]{10,40})\.([A-Za-z0-9]{10,40})\.([A-Za-z0-9_-]{20,30})\s*$/);
+  return m ? { chatId: m[1], inviteId: m[2], secret: m[3] } : null;
+}
+
+/** Admin: the group's current invite (at most one), if there is one. The secret is not stored, so a lost link means "Reset link". */
+export async function currentInvite(chatId: string) {
+  const snap = await getDocs(query(collection(db, 'chats', chatId, 'invites'), limit(5)));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as { epoch: number }) }))[0] ?? null;
+}
+
+/** Admin: replaces any old invite with a new one and returns the link. Show or copy it now: only this phone knows the secret. */
+export async function createInvite(chat: Chat, me: string) {
+  const old = await getDocs(query(collection(db, 'chats', chat.id, 'invites'), limit(10)));
+  await Promise.all(old.docs.map((d) => deleteDoc(d.ref)));
+  const { secret, sealed, epoch } = await makeInviteSeal(chat);
+  const ref = await addDoc(collection(db, 'chats', chat.id, 'invites'), { sealed, epoch, name: chat.groupName ?? 'Group', createdBy: me, createdAt: serverTimestamp() });
+  return inviteLink(chat.id, ref.id, secret);
+}
+
+export async function revokeInvites(chatId: string) {
+  const old = await getDocs(query(collection(db, 'chats', chatId, 'invites'), limit(10)));
+  await Promise.all(old.docs.map((d) => deleteDoc(d.ref)));
+}
+
+/** Anyone with the code: what group is this? (name only) */
+export async function previewInvite(code: { chatId: string; inviteId: string }) {
+  const s = await getDoc(doc(db, 'chats', code.chatId, 'invites', code.inviteId));
+  if (!s.exists()) return null;
+  return s.data() as { sealed: string; epoch: number; name: string };
+}
+
+/** Join a group with a link. The group key is opened with the secret in the link and wrapped for this phone. */
+export async function joinByInvite(me: Person, code: { chatId: string; inviteId: string; secret: string }) {
+  // already in the group? just open it (a non-member cannot read the group, so that read fails and is ignored)
+  const mine = await getDoc(doc(db, 'chats', code.chatId)).catch(() => null);
+  if (mine?.exists() && (mine.data() as Chat).members.includes(me.uid)) return code.chatId;
+  const inv = await previewInvite(code);
+  if (!inv) throw new Error('This link is no longer valid.');
+  const { gk, wrapped, by } = await joinWrap(inv.sealed, code.secret);
+  await updateDoc(doc(db, 'chats', code.chatId), {
+    members: arrayUnion(me.uid),
+    [`names.${me.uid}`]: me.name,
+    [`unread.${me.uid}`]: 0,
+    [`gkeys.${inv.epoch}.keys.${me.uid}`]: wrapped,
+    [`gkeys.${inv.epoch}.from.${me.uid}`]: by,
+    joinVia: code.inviteId,
+  });
+  rememberGroupKey(code.chatId, inv.epoch, gk);
+  return code.chatId;
+}
+
+// ---------- search (on this phone: messages are sealed, so the server cannot search them) ----------
+
+export async function searchMessages(chatId: string, text: string, max = 1000): Promise<Message[]> {
+  const needle = text.trim().toLowerCase();
+  if (needle.length < 2) return [];
+  const snap = await getDocs(query(collection(db, 'chats', chatId, 'messages'), orderBy('createdAt', 'desc'), limit(max)));
+  const msgs = await decryptMessages(chatId, snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) }) as Message));
+  return msgs.filter((m) => !m.deleted && m.text && !m.text.startsWith('🔒') && m.text.toLowerCase().includes(needle));
 }

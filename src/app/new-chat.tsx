@@ -99,7 +99,7 @@ export default function NewChat() {
           {q ? (
             <IconButton name="close" label="Clear search" color={colors.soft} size={18} onPress={() => setQ('')} />
           ) : (
-            <IconButton name="qr" label="Scan QR code (coming soon)" color={colors.lime} size={20} onPress={SOON('Scanning QR codes')} />
+            <IconButton name="qr" label="Scan QR code" color={colors.lime} size={20} onPress={() => router.push('/scan')} />
           )}
         </View>
       </Header>
@@ -156,8 +156,8 @@ export default function NewChat() {
             <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 14 }}>
               <Quick icon="group" label="New group" bg={colors.lime} fg={colors.navy} onPress={() => router.push('/new-group')} />
               <Quick icon="megaphone" label="Channel" bg={colors.navy} fg={colors.lime} onPress={SOON('Channels')} />
-              <Quick icon="qr" label="Scan QR" bg={colors.surface100} fg={colors.navy} onPress={SOON('Scanning QR codes')} />
-              <Quick icon="person" label="My code" bg={colors.surface100} fg={colors.navy} onPress={SOON('Your QR code')} />
+              <Quick icon="qr" label="Scan QR" bg={colors.surface100} fg={colors.navy} onPress={() => router.push('/scan')} />
+              <Quick icon="person" label="My code" bg={colors.surface100} fg={colors.navy} onPress={() => router.push({ pathname: '/scan', params: { tab: 'mine' } })} />
             </View>
 
             {recent.length > 0 && (
