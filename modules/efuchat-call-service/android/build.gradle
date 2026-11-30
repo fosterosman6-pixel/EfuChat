@@ -14,7 +14,13 @@ android {
   }
 }
 
+// expo-notifications ships prebuilt (local maven repo), so depend on its artifact, at the installed version.
+// compileOnly: the app already includes both at runtime.
+def notificationsVersion = new groovy.json.JsonSlurper().parse(new File(rootDir, '../node_modules/expo-notifications/package.json')).version
+repositories {
+  maven { url new File(rootDir, '../node_modules/expo-notifications/local-maven-repo').toURI() }
+}
 dependencies {
-  implementation project(':expo-notifications')
-  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+  compileOnly "host.exp.exponent:expo.modules.notifications:${notificationsVersion}"
+  compileOnly 'com.google.firebase:firebase-messaging:25.0.1'
 }
