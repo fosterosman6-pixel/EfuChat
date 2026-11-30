@@ -203,8 +203,8 @@ export default function GroupInfo() {
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 14 }}>
         <Action icon="phone" label="Call" onPress={() => dialog('Coming soon', 'Group calls are coming soon.')} />
         <Action icon="person" label="Add" onPress={() => (admin ? router.push({ pathname: '/new-group', params: { add: chat.id } }) : fail())} />
-        <Action icon="link" label="Invite" onPress={() => dialog('Coming soon', 'Invite links are coming soon. For now, an admin can add people.')} />
-        <Action icon="search" label="Search" onPress={() => dialog('Coming soon', 'Searching messages is coming soon.')} />
+        <Action icon="link" label="Invite" onPress={() => (admin ? router.push({ pathname: '/group-invite/[id]', params: { id: chat.id } }) : fail())} />
+        <Action icon="search" label="Search" onPress={() => router.push({ pathname: '/chat-search/[id]', params: { id: chat.id } })} />
       </View>
 
       <View style={{ height: 12 }} />

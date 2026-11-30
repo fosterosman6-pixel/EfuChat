@@ -171,7 +171,8 @@ async function chatKey(chatId: string, kv?: number, known?: Chat): Promise<{ key
     }
     const wrapped = entry?.keys?.[myUid];
     if (!entry || !wrapped) throw new Error('no key for this phone');
-    key = core.unwrapKey(wrapped, await publicKeyOf(entry.by), mySk);
+    // "from" says who wrapped each key (people added later, or who joined by a link); older entries use "by".
+    key = core.unwrapKey(wrapped, await publicKeyOf(entry.from?.[myUid] ?? entry.by), mySk);
     keyCache.set(ck, key);
   }
   return { key, kv: epoch };
@@ -196,6 +197,20 @@ export async function wrapCurrentGroupKey(chat: Chat, newUids: string[]) {
   const wrapped: Record<string, string> = {};
   for (const uid of newUids) wrapped[uid] = core.wrapKey(key, await publicKeyOf(uid), mySk);
   return { epoch: kv ?? 1, wrapped, by: myUid };
+}
+
+/** Invite link: seals the current group key with a new secret. The secret goes only into the link. */
+export async function makeInviteSeal(chat: Chat) {
+  const { key, kv } = await chatKey(chat.id, undefined, chat);
+  const secret = core.newInviteSecret();
+  return { secret, sealed: core.sealForInvite(key, secret), epoch: kv ?? 1 };
+}
+
+/** Joining by link: opens the group key with the link secret and wraps it for myself. */
+export async function joinWrap(sealed: string, secret: string) {
+  if (!myUid || !mySk) throw new Error('Encryption is not ready');
+  const gk = core.openFromInvite(sealed, secret);
+  return { gk, wrapped: core.wrapKey(gk, core.publicFromSecret(mySk), mySk), by: myUid };
 }
 
 /** Remember a freshly made key so the creator can use it before the chat document comes back. */

@@ -1,10 +1,12 @@
 import { dialog } from '../components/Dialog';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, Button, Card, Header, Icon, Row, SectionLabel, T, Tile, Toggle, ScaledTextInput } from '../components/ui';
-import { addGroupMembers, createGroup, subscribeChat, type Person } from '../lib/chats';
+import { addGroupMembers, createGroup, subscribeChat, updateGroup, type Person } from '../lib/chats';
+import { avatarDataUri } from '../lib/media';
 import { usePeople } from '../lib/people';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
@@ -25,6 +27,7 @@ export default function NewGroup() {
   const [name, setName] = useState('');
   const [adminsOnly, setAdminsOnly] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => (add ? subscribeChat(add, setExisting) : undefined), [add]);
 
@@ -59,11 +62,24 @@ export default function NewGroup() {
     }
   }
 
+  async function pickPhoto() {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return dialog('Permission needed', 'Allow photos to choose a group photo.');
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (res.canceled || !res.assets[0]) return;
+    try {
+      setPhoto(await avatarDataUri(res.assets[0].uri));
+    } catch {
+      dialog('Could not use that photo', 'Try another photo.');
+    }
+  }
+
   async function create() {
     if (!profile || name.trim().length < 2) return;
     setBusy(true);
     try {
       const id = await createGroup(profile, picked, name, adminsOnly);
+      if (photo) await updateGroup(id, { photoURL: photo }).catch(() => {});
       router.dismissAll();
       router.push({ pathname: '/chat/[id]', params: { id } });
     } catch (e) {
@@ -81,13 +97,13 @@ export default function NewGroup() {
           <View style={{ alignItems: 'center', gap: 8, paddingTop: 24 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add group photo (coming soon)"
-              onPress={() => dialog('Coming soon', 'Group photos are coming soon.')}
+              accessibilityLabel="Add group photo"
+              onPress={pickPhoto}
               style={{ width: 96, height: 96, borderRadius: 30, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.soft, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
             >
-              <Icon name="camera" color={colors.muted} size={32} />
+              {photo ? <Avatar name={name || 'Group'} uri={photo} size={92} rounded={28} /> : <Icon name="camera" color={colors.muted} size={32} />}
             </Pressable>
-            <T style={{ fontSize: 13, color: colors.muted }}>Add group photo</T>
+            <T style={{ fontSize: 13, color: colors.muted }}>{photo ? 'Change group photo' : 'Add group photo'}</T>
           </View>
           <View style={{ paddingHorizontal: 12, paddingTop: 16, gap: 4 }}>
             <ScaledTextInput

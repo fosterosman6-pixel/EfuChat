@@ -162,7 +162,7 @@ service cloud.firestore {
       // Members update last message, unread counts, typing and the pinned message.
       // Only group admins change who is in it, who is admin, the name or who may send.
       allow update: if signedIn() && me() in resource.data.members
-        && (isGroupAdmin() || !changed().hasAny(['admins', 'adminsOnly', 'adminsEdit', 'type', 'createdBy', 'gv', 'gkeys']))
+        && (isGroupAdmin() || !changed().hasAny(['admins', 'adminsOnly', 'adminsEdit', 'type', 'createdBy', 'gv', 'gkeys', 'joinVia']))
         // the chat list preview and pinned message are sealed on the phone: no plain text here
         && (!changed().hasAny(['lastMessage']) || incoming().lastMessage.get('text', '') == '')
         && (!changed().hasAny(['pinned']) || incoming().pinned == null || incoming().pinned.get('text', '') == '')
@@ -181,6 +181,34 @@ service cloud.firestore {
         && (incoming().members == resource.data.members || isGroupAdmin()
             // anyone may leave a group
             || (resource.data.type == 'group' && incoming().members.toSet() == resource.data.members.toSet().difference([me()].toSet())));
+
+      // Joining a group with an invite link: the person adds only themselves (up to 256), with their own copy of the
+      // current group key, and names a real invite of this group for the current key. Nothing else may change.
+      allow update: if active() && resource.data.type == 'group' && !(me() in resource.data.members)
+        && changed().hasOnly(['members', 'names', 'unread', 'gkeys', 'joinVia'])
+        && incoming().members.size() == resource.data.members.size() + 1 && incoming().members.size() <= 256
+        && incoming().members.hasAll(resource.data.members) && me() in incoming().members
+        && incoming().joinVia is string
+        && exists(/databases/$(database)/documents/chats/$(chatId)/invites/$(incoming().joinVia))
+        && get(/databases/$(database)/documents/chats/$(chatId)/invites/$(incoming().joinVia)).data.epoch == resource.data.get('gv', 1)
+        && incoming().names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+        && incoming().unread.diff(resource.data.get('unread', {})).affectedKeys().hasOnly([me()])
+        && incoming().gkeys.diff(resource.data.gkeys).affectedKeys().hasOnly([string(resource.data.get('gv', 1))])
+        && incoming().gkeys[string(resource.data.get('gv', 1))].keys.diff(resource.data.gkeys[string(resource.data.get('gv', 1))].keys).affectedKeys().hasOnly([me()])
+        && incoming().gkeys[string(resource.data.get('gv', 1))].get('from', {}).diff(resource.data.gkeys[string(resource.data.get('gv', 1))].get('from', {})).affectedKeys().hasOnly([me()])
+        && incoming().gkeys[string(resource.data.get('gv', 1))].by == resource.data.gkeys[string(resource.data.get('gv', 1))].by;
+
+      // Invite links: one per group, made by an admin. The group key inside is sealed with a secret that is only in the link.
+      // Anyone signed in may read an invite if they know its id (no listing); only admins list, make and remove them.
+      match /invites/{inviteId} {
+        allow get: if signedIn();
+        allow list: if signedIn() && me() in chat().get('admins', []);
+        allow create: if active() && me() in chat().get('admins', []) && chat().type == 'group'
+          && incoming().keys().hasOnly(['sealed', 'epoch', 'name', 'createdBy', 'createdAt'])
+          && incoming().epoch == chat().get('gv', 1)
+          && str(incoming().sealed, 200) && str(incoming().name, 50) && incoming().createdBy == me();
+        allow delete: if signedIn() && me() in chat().get('admins', []);
+      }
 
       // Photos and voice notes (base64), one per document; messages point to them.
       match /media/{mediaId} {

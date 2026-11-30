@@ -35,7 +35,7 @@ The final message of the deploy says which lines were checked and which were not
 - "Done" means proven: checks run, database change confirmed, final message lists what was and was not checked.
 
 ## D. EfuChat specifics
-- `npm run typecheck`, `npm --prefix functions run typecheck`, and the 34 rules tests pass.
+- `npm run typecheck`, `npm --prefix functions run typecheck`, and the 35 rules tests pass.
 - Worker (`token-worker/`): secrets stay in Worker settings (AGORA_APP_CERT, FIREBASE_PROJECT_ID, PUSH_SA, GCP_PROVIDER); upload keeps bindings; note the previous version for rollback.
 - Admin (`chat-admin.efulogistixtech.com`) must not touch the EfuLogistix admin.
 - Reels use the free R2 bucket `efuchat-reels` through the Worker (`REELS` binding, `node token-worker/test-reels.mjs`). `REELS_ENABLED=true` only with a build that has the new reels code; flip it back to false to switch reels off.

@@ -608,6 +608,7 @@ export default function Conversation() {
           <View style={{ position: 'absolute', top: insets.top + 56, right: 10, backgroundColor: '#FFFFFF', borderRadius: 14, paddingVertical: 6, minWidth: 190, elevation: 8, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12 }}>
             {[
               ...(isGroup ? [{ icon: 'group' as IconName, label: 'Group info', go: () => router.push({ pathname: '/group/[id]', params: { id } }) }] : otherUid ? [{ icon: 'person' as IconName, label: 'View profile', go: () => router.push({ pathname: '/profile/[uid]', params: { uid: otherUid } }) }] : []),
+              { icon: 'search' as IconName, label: 'Search', go: () => router.push({ pathname: '/chat-search/[id]', params: { id } }) },
               { icon: 'palette' as IconName, label: 'Wallpaper', go: () => setWpOpen(true) },
             ].map((o) => (
               <Pressable key={o.label} accessibilityRole="menuitem" onPress={() => { setMenu(false); o.go(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
