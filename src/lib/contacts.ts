@@ -89,4 +89,4 @@ export async function findUserByHandle(handle: string): Promise<UserProfile | nu
   return u.exists() ? ({ uid: u.id, ...u.data() } as UserProfile) : null;
 }
 
-export const INVITE_TEXT = 'Chat with me on EfuChat: chat, send money and book a matola, all in one app. Ask me for the download link.';
+export const INVITE_TEXT = 'Chat with me on EfuChat: chat, send money and book a matola, all in one app. https://efulogistixtech.com/efuchat';

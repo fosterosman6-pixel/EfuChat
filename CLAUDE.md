@@ -99,3 +99,8 @@ Item 28 answers: same users and data as before, no new writes or rules. Empty st
 - Answer/Decline open `efuchat://call/{id}?answer=1|decline=1`. The call screen may show over the lock screen only when opened from that notification (`overLockScreen`), and stops when it closes.
 - Me → Notifications and ringing also checks the Android 14 full-screen permission and battery limits and opens the right settings page.
 - Rollback: rules `git checkout cd9ec25 -- firestore.rules` + "Deploy database"; Worker: roll back to the previous version in Cloudflare (Workers → efuchat-agora-token → Deployments).
+
+## Share links (1 Dec 2026)
+- Every Share carries a real web link: `src/lib/links.ts` (`shareLink.reel/post/user/item/app`) → `https://efulogistixtech.com/efuchat/<kind>#<id>`. The page (`company-site/efuchat/open.html` in the EfuLogistix repo, served for /efuchat/reel|post|user|item by `company-site/_redirects`) opens `efuchat://<kind>/<id>`; `src/app/+native-intent.tsx` (`linkTarget`) turns those into /reels?start=, /post/, /profile/, /market/ (and https join links into /join/).
+- No Android App Links yet: the APK is signed with the public React Native debug key (SHA-256 FA:C6:17:45…), so verifying links with it would let any app signed with that key catch invite links. Add `.well-known/assetlinks.json` + `intentFilters` once there is a real release key.
+- Fixed broken links: /efuchat had no page (Invite friends) → `company-site/efuchat/index.html`; the Matola button opened a Play Store page for EfuLogistix that does not exist → now offers WhatsApp.

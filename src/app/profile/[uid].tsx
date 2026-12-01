@@ -186,7 +186,7 @@ export default function Profile() {
         )
       }
     />
-    <PhotoViewer uri={person?.photoURL} name={person?.name ?? ''} visible={photoOpen} onClose={() => setPhotoOpen(false)} onChange={isMe ? () => { setPhotoOpen(false); router.push('/edit-profile'); } : undefined} />
+    <PhotoViewer uri={person?.photoURL} name={person?.name ?? ''} uid={uid} visible={photoOpen} onClose={() => setPhotoOpen(false)} onChange={isMe ? () => { setPhotoOpen(false); router.push('/edit-profile'); } : undefined} />
     </>
   );
 }

@@ -20,6 +20,7 @@ import { PhotoViewer } from './PhotoViewer';
 import { useLang } from '../lib/i18n';
 import { usePrefs } from '../lib/prefs';
 import { useSession } from '../lib/session';
+import { shareLink } from '../lib/links';
 import { colors, fonts } from '../lib/theme';
 
 const chev = <Icon name="chev" color={colors.muted} size={18} />;
@@ -207,7 +208,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
             title="Invite friends"
             subtitle="Share EfuChat with people you know"
             right={chev}
-            onPress={() => Share.share({ message: `Join me on EfuChat: chat, market and send money in Malawi. https://efulogistixtech.com/efuchat` }).catch(() => {})}
+            onPress={() => Share.share({ message: `Join me on EfuChat: chat, market and send money in Malawi. ${shareLink.app()}` }).catch(() => {})}
             last
           />
         </Card>
@@ -224,6 +225,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
       <PhotoViewer
         uri={profile?.photoURL}
         name={profile?.name ?? ''}
+        uid={profile?.uid}
         visible={photoOpen}
         onClose={() => setPhotoOpen(false)}
         onChange={() => {

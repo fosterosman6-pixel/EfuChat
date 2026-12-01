@@ -6,6 +6,7 @@ import { Button, Header, Icon, IconButton, T } from '../components/ui';
 import { mwk, priceNow, subscribeMyListings, type Listing } from '../lib/market';
 import { getShop, openNow, ORDER_STATUS, subscribeOrders, type Order, type Shop, orderQty, orderTotal } from '../lib/orders';
 import { useSession } from '../lib/session';
+import { shareLink } from '../lib/links';
 import { colors, fonts } from '../lib/theme';
 
 type Tab = 'listings' | 'received' | 'placed';
@@ -54,7 +55,7 @@ export default function MyShop() {
         onBack={() => router.back()}
         right={
           <View style={{ flexDirection: 'row' }}>
-            <IconButton name="share" label="Share my shop" onPress={() => Share.share({ message: `Shop with ${shopName} on EfuChat Market${shop?.town ? ` (${shop.town})` : ''}.` })} />
+            <IconButton name="share" label="Share my shop" onPress={() => Share.share({ message: `Shop with ${shopName} on EfuChat Market${shop?.town ? ` (${shop.town})` : ''}.${profile ? `\n${shareLink.user(profile.uid)}` : ''}` }).catch(() => {})} />
             <IconButton name="edit" label="Edit shop" onPress={() => router.push('/shop-edit')} />
           </View>
         }

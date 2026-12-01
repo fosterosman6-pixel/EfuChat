@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Image, Modal, PanResponder, Pressable, Share, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '../lib/theme';
+import { shareLink } from '../lib/links';
 import { Icon, T } from './ui';
 
 const MIN = 1;
@@ -82,7 +83,7 @@ export function ZoomImage({ uri, label, size }: { uri: string; label: string; si
 }
 
 /** Full-screen profile photo: pinch to zoom, and Change (my own) / Share. */
-export function PhotoViewer({ uri, name, visible, onClose, onChange }: { uri?: string | null; name: string; visible: boolean; onClose: () => void; onChange?: () => void }) {
+export function PhotoViewer({ uri, name, uid, visible, onClose, onChange }: { uri?: string | null; name: string; uid?: string; visible: boolean; onClose: () => void; onChange?: () => void }) {
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState(0);
   return (
@@ -104,7 +105,7 @@ export function PhotoViewer({ uri, name, visible, onClose, onChange }: { uri?: s
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginHorizontal: 16, paddingVertical: 12, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)' }}>
           {onChange && <Act icon="camera" label="Change photo" onPress={onChange} />}
-          <Act icon="share" label="Share profile" onPress={() => Share.share({ message: `${name} is on EfuChat` }).catch(() => {})} />
+          <Act icon="share" label="Share profile" onPress={() => Share.share({ message: `${name} is on EfuChat${uid ? `\n${shareLink.user(uid)}` : ''}` }).catch(() => {})} />
           <Act icon="close" label="Close" onPress={onClose} />
         </View>
       </View>

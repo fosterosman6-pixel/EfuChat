@@ -17,6 +17,7 @@ import {
 import { ago } from '../../lib/posts';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
+import { shareLink } from '../../lib/links';
 import type { UserProfile } from '../../lib/types';
 
 const W = Dimensions.get('window').width;
@@ -160,7 +161,7 @@ export default function MarketItem() {
             <Round icon="back" label="Back" onPress={() => router.back()} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {!mine && <Round icon="bookmark" label={saved ? 'Remove from saved' : 'Save'} on={saved} onPress={() => saveListing(me, l.id, !saved).catch(() => {})} />}
-              <Round icon="share" label="Share" onPress={() => Share.share({ message: `${l.title} · ${mwk(priceNow(l))} on EfuChat Market (${l.town})` })} />
+              <Round icon="share" label="Share" onPress={() => Share.share({ message: `${l.title} · ${mwk(priceNow(l))} on EfuChat Market (${l.town})\n${shareLink.item(l.id)}` }).catch(() => {})} />
               {mine && <Round icon="dots" label="Manage listing" onPress={manage} />}
             </View>
           </View>

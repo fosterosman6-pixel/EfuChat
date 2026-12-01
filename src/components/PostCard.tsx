@@ -9,6 +9,7 @@ import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 import type { Post } from '../lib/types';
 import { Icon, T } from './ui';
+import { shareLink } from '../lib/links';
 import { UserAvatar } from './UserAvatar';
 
 /** Text with #hashtags in lime green; tapping one opens Explore for that tag. */
@@ -227,7 +228,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
             onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your post' } })}
           />
         )}
-        <Action icon="share" label="Share" a11y="Share" onPress={() => Share.share({ message: `${post.author.name} on EfuChat: ${post.text || 'a poll'}` })} />
+        <Action icon="share" label="Share" a11y="Share" onPress={() => Share.share({ message: post.kind === 'reel' ? `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` : `${post.author.name} on EfuChat${post.text ? `: ${post.text.slice(0, 160)}` : ''}\n${shareLink.post(post.id)}` }).catch(() => {})} />
       </View>
       <Modal visible={viewersOpen} transparent animationType="slide" onRequestClose={() => setViewersOpen(false)}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.55)' }} onPress={() => setViewersOpen(false)} />

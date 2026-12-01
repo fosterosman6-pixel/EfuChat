@@ -11,13 +11,9 @@ export async function openEfuLogistix() {
     IntentLauncher.openApplication(EFULOGISTIX_APP);
     return;
   } catch {}
-  try {
-    await Linking.openURL(`market://details?id=${EFULOGISTIX_APP}`);
-    return;
-  } catch {}
-  try {
-    await Linking.openURL(`https://play.google.com/store/apps/details?id=${EFULOGISTIX_APP}`);
-  } catch {
-    dialog('EfuLogistix not found', 'Install the EfuLogistix app to book a matola, send a parcel or hire a car.');
-  }
+  // EfuLogistix is not in the Play Store yet, so a store link would open a "not found" page.
+  dialog('EfuLogistix app needed', 'Book a matola, send a parcel or hire a car with the EfuLogistix app. It is not in the Play Store yet: ask us on WhatsApp and we will send it.', [
+    { text: 'Ask on WhatsApp', onPress: () => Linking.openURL('https://wa.me/265990011220?text=' + encodeURIComponent('Hello, I would like the EfuLogistix app.')).catch(() => {}) },
+    { text: 'Not now', style: 'cancel' },
+  ]);
 }
