@@ -281,6 +281,32 @@ service cloud.firestore {
     }
 
     // ---------- feed, reels, polls ----------
+    function postImage(x) {
+      return x is map && x.keys().hasOnly(['path', 'type']) && x.type == 'image'
+        && x.path is string && x.path.matches('^postMedia/[A-Za-z0-9]{10,40}$');
+    }
+    function postVideo(x) {
+      return x is map && x.keys().hasOnly(['path', 'type']) && x.type == 'video'
+        && x.path is string && x.path.matches('^reels/' + me() + '/[A-Za-z0-9_-]+[.](mp4|mov|3gp|webm)$');
+    }
+    function postMediaOk(m) {
+      return m.size() == 0
+        || (m.size() == 1 && postVideo(m[0]))
+        || (m.size() <= 4 && postImage(m[0])
+            && (m.size() < 2 || postImage(m[1]))
+            && (m.size() < 3 || postImage(m[2]))
+            && (m.size() < 4 || postImage(m[3])));
+    }
+
+    // Post photos (base64, like listing photos); only the owner adds or removes one.
+    match /postMedia/{id} {
+      allow get: if signedIn();
+      allow create: if active() && incoming().owner == me()
+        && incoming().keys().hasOnly(['owner', 'data', 'createdAt'])
+        && incoming().data is string && incoming().data.size() <= 700000;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+
     match /posts/{postId} {
       allow get: if signedIn() && (resource.data.status == 'live' || isMe(resource.data.uid) || isStaff())
         && !blockedBy(resource.data.uid);
@@ -291,6 +317,9 @@ service cloud.firestore {
         && incoming().media.size() <= 10
         // a reel has exactly one video, and it must be the one I uploaded to my own reels folder
         && (incoming().kind != 'reel' || (incoming().media.size() == 1 && incoming().media[0].path.matches('reels/' + me() + '/[A-Za-z0-9_-]+[.](mp4|mov|3gp|webm)')))
+        // a post has up to 4 photos (in postMedia) or one video of my own; a poll has none
+        && (incoming().kind != 'post' || postMediaOk(incoming().media))
+        && (incoming().kind != 'poll' || incoming().media.size() == 0)
         && incoming().status == 'live' && incoming().featured == false
         && !('sponsored' in incoming())
         && incoming().counts == { 'likes': 0, 'comments': 0, 'reposts': 0, 'views': 0, 'tips': 0 };

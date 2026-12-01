@@ -552,3 +552,23 @@ test('push tokens: own doc, optional callRing flag must be true/false', async ()
   await assertFails(setDoc(doc(as(A), 'pushTokens', A), { tokens: ['t1'], platform: 'android', other: 1 }), 'unknown field');
   await assertFails(setDoc(doc(as(B), 'pushTokens', A), { tokens: ['t1'], platform: 'android', callRing: true }), 'someone else');
 });
+
+test('posts: up to 4 photos or one own video; polls have none', async () => {
+  const base = { kind: 'post', text: 'hi', status: 'live', featured: false, counts: { likes: 0, comments: 0, reposts: 0, views: 0, tips: 0 } };
+  const post = (uid, media, extra = {}) => addDoc(collection(as(uid), 'posts'), { uid, ...base, media, ...extra });
+  const img = (id) => ({ path: `postMedia/${id}`, type: 'image' });
+  await assertSucceeds(post(A, []));
+  await assertSucceeds(post(A, [img('abcdefghij12')]));
+  await assertSucceeds(post(A, [img('abcdefghij12'), img('bbcdefghij12'), img('cbcdefghij12'), img('dbcdefghij12')]));
+  await assertFails(post(A, [img('abcdefghij12'), img('bbcdefghij12'), img('cbcdefghij12'), img('dbcdefghij12'), img('ebcdefghij12')]), 'five photos');
+  await assertSucceeds(post(A, [{ path: `reels/${A}/v1x9.mp4`, type: 'video' }]));
+  await assertFails(post(A, [{ path: `reels/${B}/v1x9.mp4`, type: 'video' }]), 'someone else\'s video');
+  await assertFails(post(A, [img('abcdefghij12'), { path: `reels/${A}/v1x9.mp4`, type: 'video' }]), 'photo and video together');
+  await assertFails(post(A, [{ path: 'https://evil.example/x.jpg', type: 'image' }]), 'outside link');
+  await assertFails(post(A, [{ path: 'postMedia/abcdefghij12', type: 'image', extra: 1 }]), 'unknown field');
+  await assertFails(post(A, [img('abcdefghij12')], { kind: 'poll' }), 'poll with a photo');
+  const pic = await addDoc(collection(as(A), 'postMedia'), { owner: A, data: 'abc', createdAt: serverTimestamp() });
+  await assertFails(addDoc(collection(as(A), 'postMedia'), { owner: B, data: 'abc', createdAt: serverTimestamp() }), 'photo as someone else');
+  await assertFails(deleteDoc(doc(as(B), 'postMedia', pic.id)), 'deleting someone else\'s photo');
+  await assertSucceeds(deleteDoc(doc(as(A), 'postMedia', pic.id)));
+});

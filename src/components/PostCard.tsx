@@ -1,9 +1,11 @@
 import { dialog } from './Dialog';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { PhotoViewer } from './PhotoViewer';
 import { reelUrl } from '../lib/reels';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
-import { ago, deletePost, isLiked, liveCounts, markPostViewed, myVote, postViewCount, postViewers, setLiked, vote, type PostViewer } from '../lib/posts';
+import { ago, deletePost, isLiked, postPhoto, liveCounts, markPostViewed, myVote, postViewCount, postViewers, setLiked, vote, type PostViewer } from '../lib/posts';
 import { useTextScale } from '../lib/prefs';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
@@ -191,6 +193,8 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
       </Pressable>
       {post.kind === 'poll' && post.poll && <Poll post={post} me={me} />}
       {post.kind === 'reel' && !!post.media?.[0]?.path && <ReelPreview post={post} flat={flat} />}
+      {post.kind === 'post' && post.media?.[0]?.type === 'image' && <PostPhotos post={post} flat={flat} />}
+      {post.kind === 'post' && post.media?.[0]?.type === 'video' && <PostVideo path={post.media[0].path} flat={flat} />}
       {own && (
         <Pressable accessibilityRole="button" accessibilityLabel={`Seen by ${views ?? 0}. Show who saw it`} onPress={openViewers} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
           <Icon name="person" color={colors.lime600} size={16} />
@@ -324,4 +328,96 @@ function Action({ icon, label, color = colors.ink, a11y, onPress }: { icon: 'hea
       </T>
     </Pressable>
   );
+}
+
+/** Up to 4 photos: one big, two side by side, or a grid. Tap one to see it full screen. */
+function PostPhotos({ post, flat }: { post: Post; flat?: boolean }) {
+  const paths = post.media.filter((m) => m.type === 'image').map((m) => m.path).slice(0, 4);
+  const [uris, setUris] = useState<(string | null)[]>(paths.map(() => null));
+  const [open, setOpen] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    paths.forEach((p, i) =>
+      postPhoto(p).then(
+        (u) => live && setUris((o) => o.map((x, j) => (j === i ? u : x))),
+        () => {},
+      ),
+    );
+    return () => {
+      live = false;
+    };
+  }, [post.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = paths.length;
+  return (
+    <View style={{ marginHorizontal: flat ? -12 : 0, borderRadius: flat ? 0 : 16, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', gap: 3 }}>
+      {paths.map((p, i) => (
+        <Pressable
+          key={p}
+          accessibilityRole="imagebutton"
+          accessibilityLabel={`Photo ${i + 1} of ${n}. Open`}
+          onPress={() => setOpen(i)}
+          style={{ width: n === 1 ? '100%' : n === 3 && i === 0 ? '100%' : '49.6%', height: n === 1 ? 340 : n === 3 && i === 0 ? 220 : 170, backgroundColor: colors.surface100 }}
+        >
+          {uris[i] ? <Image source={{ uri: uris[i] as string }} style={{ flex: 1 }} resizeMode="cover" /> : <ActivityIndicator color={colors.navy} style={{ flex: 1 }} />}
+        </Pressable>
+      ))}
+      {open !== null && <PhotoViewer uri={uris[open]} name={post.author.name} visible onClose={() => setOpen(null)} />}
+    </View>
+  );
+}
+
+/** A post video: a picture from it with a play button. The player starts only when tapped (saves data and memory). */
+function PostVideo({ path, flat }: { path: string; flat?: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [cover, setCover] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    let live = true;
+    reelUrl(path).then(
+      async (u) => {
+        if (!live) return;
+        setUrl(u);
+        try {
+          const { getThumbnailAsync } = await import('expo-video-thumbnails');
+          const t = await getThumbnailAsync(u, { time: 600, quality: 0.6 });
+          if (live) setCover(t.uri);
+        } catch {}
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return (
+    <View style={{ height: 300, marginHorizontal: flat ? -12 : 0, borderRadius: flat ? 0 : 16, overflow: 'hidden', backgroundColor: colors.navy }}>
+      {failed ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ color: '#FFFFFF', fontSize: 16 }}>This video could not load.</T>
+        </View>
+      ) : playing && url ? (
+        <InlinePlayer url={url} />
+      ) : (
+        <Pressable accessibilityRole="button" accessibilityLabel="Play video" disabled={!url} onPress={() => setPlaying(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          {!!cover && <Image source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="contain" />}
+          {url ? (
+            <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="play" color="#FFFFFF" size={34} />
+            </View>
+          ) : (
+            <ActivityIndicator color={colors.lime} />
+          )}
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+function InlinePlayer({ url }: { url: string }) {
+  const player = useVideoPlayer({ uri: url }, (p) => {
+    p.loop = false;
+    p.play();
+  });
+  return <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls />;
 }

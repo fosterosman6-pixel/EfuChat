@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.efulogistix'
+version = '1.0.0'
+
+android {
+  namespace "com.efulogistix.videoedit"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+// Same Media3 version as expo-video's player (1.9.1), so the app carries one copy.
+def media3 = "1.9.1"
+dependencies {
+  implementation "androidx.media3:media3-transformer:${media3}"
+  implementation "androidx.media3:media3-effect:${media3}"
+  implementation "androidx.media3:media3-common:${media3}"
+}

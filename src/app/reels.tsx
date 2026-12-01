@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
-import { Avatar, Icon, IconButton, T } from '../components/ui';
+import { Icon, IconButton, T } from '../components/ui';
 import { UserAvatar } from '../components/UserAvatar';
 import { setFollowing, useBlocked, useFollowing } from '../lib/follows';
 import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../lib/posts';
@@ -13,6 +13,8 @@ import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 import { doc, getDoc } from '@react-native-firebase/firestore';
 import { db } from '../lib/firebase';
+import type { IconName } from '../lib/icons';
+import { shareLink } from '../lib/links';
 import type { Comment, Post } from '../lib/types';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
@@ -38,45 +40,44 @@ function ReelsFeed() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const blocked = useBlocked();
-  const [reels, setReels] = useState<Post[] | null>(null);
+  const following = useFollowing();
+  const [all, setAll] = useState<Post[] | null>(null);
+  const [tab, setTab] = useState<'all' | 'following'>('all');
   const [active, setActive] = useState(0);
   const [commentsFor, setCommentsFor] = useState<Post | null>(null);
 
-  /** Opened from a reel in the feed: that reel plays first. */
+  /** Opened from a reel in the feed (or a shared link): that reel plays first. */
   const { start } = useLocalSearchParams<{ start?: string }>();
   const load = useCallback(
     () =>
       loadReels(blocked)
         .then(async (list) => {
-          if (!start) return setReels(list);
+          if (!start) return setAll(list);
           const hit = list.find((r) => r.id === start) ?? (await getDoc(doc(db, 'posts', start)).then((d) => (d.exists() ? ({ id: d.id, ...d.data() } as Post) : null), () => null));
-          setReels(hit ? [hit, ...list.filter((r) => r.id !== start)] : list);
+          setAll(hit ? [hit, ...list.filter((r) => r.id !== start)] : list);
         })
-        .catch(() => setReels([])),
+        .catch(() => setAll([])),
     [blocked, start],
   );
   useEffect(() => {
     load();
   }, [load]);
+  const reels = all === null ? null : tab === 'all' ? all : all.filter((r) => following.includes(r.uid));
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, zIndex: 5, flexDirection: 'row', alignItems: 'center' }}>
-        <IconButton name="back" label="Back" onPress={() => router.back()} />
-        <T style={{ flex: 1, textAlign: 'center', color: '#FFFFFF', fontSize: 18, fontFamily: fonts.extrabold }}>Reels</T>
-        <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
-      </View>
       {reels === null ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.lime} size="large" />
         </View>
       ) : reels.length === 0 ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
-          <T style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.bold, textAlign: 'center' }}>No reels yet</T>
-          <T style={{ color: colors.soft, fontSize: 16, textAlign: 'center' }}>Be the first. Tap + to record one.</T>
+          <T style={{ color: '#FFFFFF', fontSize: 18, fontFamily: fonts.bold, textAlign: 'center' }}>{tab === 'following' ? 'No reels from people you follow yet' : 'No reels yet'}</T>
+          <T style={{ color: colors.soft, fontSize: 16, textAlign: 'center' }}>{tab === 'following' ? 'Follow people from For you to see their reels here.' : 'Be the first. Tap + to record one.'}</T>
         </View>
       ) : (
         <FlatList
+          key={tab}
           data={reels}
           keyExtractor={(p) => p.id}
           pagingEnabled
@@ -91,10 +92,40 @@ function ReelsFeed() {
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           windowSize={3}
           initialNumToRender={1}
-          renderItem={({ item, index }) => <ReelItem post={item} height={height} playing={index === active} onComments={() => setCommentsFor(item)} />}
+          renderItem={({ item, index }) => <ReelItem post={item} height={height} playing={index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
         />
       )}
+      {/* Top bar over a dark fade, so it stays readable on bright videos. */}
+      <Fade top />
+      <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
+        <IconButton name="back" label="Back" onPress={() => router.back()} />
+        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
+          {([['all', 'For you'], ['following', 'Following']] as const).map(([id, label]) => {
+            const on = tab === id;
+            return (
+              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T style={{ color: '#FFFFFF', opacity: on ? 1 : 0.75, fontSize: 17, fontFamily: fonts.extrabold }}>{label}</T>
+                <View style={{ height: 3, borderRadius: 2, marginTop: 3, backgroundColor: on ? colors.lime : 'transparent' }} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
+      </View>
       {commentsFor && <CommentsSheet post={commentsFor} onClose={() => setCommentsFor(null)} />}
+    </View>
+  );
+}
+
+/** A dark fade at the top or bottom, drawn with stacked bands (no gradient library). */
+function Fade({ top, height = 140 }: { top?: boolean; height?: number }) {
+  const bands = 8;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height, [top ? 'top' : 'bottom']: 0 }}>
+      {Array.from({ length: bands }).map((_, i) => {
+        const strength = top ? (bands - i) / bands : (i + 1) / bands;
+        return <View key={i} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${(0.62 * strength * strength).toFixed(3)})` }} />;
+      })}
     </View>
   );
 }
@@ -107,19 +138,41 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const [failed, setFailed] = useState(false);
   const [liked, setLikedState] = useState(false);
   const [counts, setCounts] = useState(post.counts);
+  const [wide, setWide] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [more, setMore] = useState(false);
+  const [progress, setProgress] = useState(0);
   const me = user?.uid ?? '';
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = true;
+    p.timeUpdateEventInterval = 0.25;
   });
 
   useEffect(() => {
     reelUrl(post.media[0].path).then(setUri).catch(() => setFailed(true));
   }, [post.media]);
+  // A video filmed with the phone on its side is shown whole (with dark bars), not zoomed in.
+  useEffect(() => {
+    const a = player.addListener('videoTrackChange', ({ videoTrack }) => {
+      const sz = videoTrack?.size;
+      if (sz && sz.width > 0) setWide(sz.width > sz.height * 1.05);
+    });
+    const b = player.addListener('timeUpdate', ({ currentTime }) => {
+      if (player.duration > 0) setProgress(Math.min(1, currentTime / player.duration));
+    });
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, [player]);
   useEffect(() => {
     if (!uri) return;
-    if (playing) player.play();
+    if (playing && !paused) player.play();
     else player.pause();
-  }, [playing, uri, player]);
+  }, [playing, paused, uri, player]);
+  useEffect(() => {
+    if (!playing) setPaused(false);
+  }, [playing]);
   useEffect(() => {
     if (!me) return;
     isLiked(post.id, me).then(setLikedState).catch(() => {});
@@ -139,49 +192,89 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       setLikedState(!next);
     }
   }
+  const mine = post.uid === me;
   const isFollowing = following.includes(post.uid);
+  const long = (post.text ?? '').length > 90;
 
   return (
     <View style={{ height, backgroundColor: '#000000' }}>
-      {uri ? (
-        <VideoView player={player} style={{ flex: 1 }} contentFit="cover" nativeControls={false} />
-      ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          {failed ? <T style={{ color: '#FFFFFF', fontSize: 16 }}>Could not load this reel.</T> : <ActivityIndicator color={colors.lime} size="large" />}
-        </View>
-      )}
-      <View style={{ position: 'absolute', right: 10, bottom: insets.bottom + 40, alignItems: 'center', gap: 18 }}>
-        <Side icon="heart" label={String(counts.likes)} on={liked} onPress={like} />
-        <Side icon="comment" label={String(counts.comments)} onPress={onComments} />
+      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'} onPress={() => setPaused((x) => !x)} style={{ flex: 1 }}>
+        {uri ? (
+          <VideoView player={player} style={{ flex: 1 }} contentFit={wide ? 'contain' : 'cover'} nativeControls={false} />
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            {failed ? <T style={{ color: '#FFFFFF', fontSize: 16 }}>Could not load this reel.</T> : <ActivityIndicator color={colors.lime} size="large" />}
+          </View>
+        )}
+        {paused && (
+          <View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 36, alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="play" color="#FFFFFF" size={36} />
+          </View>
+        )}
+      </Pressable>
+      <Fade height={260} />
+
+      <View style={{ position: 'absolute', right: 8, bottom: insets.bottom + 96, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 32, backgroundColor: 'rgba(10,34,83,0.55)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
+          <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
+            <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
+          </View>
+          {!mine && !isFollowing && !!me && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Follow ${post.author.name}`} hitSlop={8} onPress={() => setFollowing(me, post.uid, true).catch(() => {})} style={{ position: 'absolute', bottom: -11, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="plus" color={colors.navy} size={16} />
+            </Pressable>
+          )}
+        </Pressable>
+        <Side icon="heart" label={String(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
+        <Side icon="comment" label={String(counts.comments)} a11y="Comments" onPress={onComments} />
+        {!mine && (
+          <Side icon="wallet" label="Tip" a11y={`Send ${post.author.name} a tip`} onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your reel' } })} />
+        )}
+        <Side
+          icon="share"
+          label="Share"
+          a11y="Share"
+          onPress={() => Share.share({ message: `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` }).catch(() => {})}
+        />
       </View>
-      <View style={{ position: 'absolute', left: 14, right: 86, bottom: insets.bottom + 40, gap: 8 }}>
+
+      <View style={{ position: 'absolute', left: 14, right: 84, bottom: insets.bottom + 28, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Avatar name={post.author.name} size={44} rounded={22} />
-          <T style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>{post.author.name}</T>
-          {me && post.uid !== me && (
+          <T style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
+            {post.author.name}
+          </T>
+          {!mine && !!me && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isFollowing ? 'Unfollow' : 'Follow'}
               onPress={() => setFollowing(me, post.uid, !isFollowing).catch(() => {})}
-              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: isFollowing ? '#FFFFFF33' : colors.lime }}
+              style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: isFollowing ? '#FFFFFF33' : colors.lime }}
             >
               <T style={{ fontFamily: fonts.extrabold, fontSize: 15, color: isFollowing ? '#FFFFFF' : colors.navy }}>{isFollowing ? 'Following' : 'Follow'}</T>
             </Pressable>
           )}
         </View>
-        {!!post.text && <T style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 23 }} numberOfLines={3}>{post.text}</T>}
+        {!!post.text && (
+          <Pressable accessibilityRole="button" accessibilityLabel={more ? 'Show less' : 'Show the whole caption'} disabled={!long} onPress={() => setMore((x) => !x)}>
+            <T style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 23 }} numberOfLines={more ? 12 : 2}>
+              {post.text}
+            </T>
+            {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'less' : 'more'}</T>}
+          </Pressable>
+        )}
+      </View>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
+        <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
     </View>
   );
 }
 
-function Side({ icon, label, on, onPress }: { icon: 'heart' | 'comment'; label: string; on?: boolean; onPress: () => void }) {
+function Side({ icon, label, a11y, on, onPress }: { icon: IconName; label: string; a11y: string; on?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={icon === 'heart' ? 'Like' : 'Comments'} onPress={onPress} style={{ alignItems: 'center', gap: 4 }}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF26', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={on ? colors.lime : '#FFFFFF'} size={28} />
-      </View>
-      <T style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.bold }}>{label}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
+      <Icon name={icon} color={on ? colors.lime : '#FFFFFF'} size={30} />
+      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }}>{label}</T>
     </Pressable>
   );
 }

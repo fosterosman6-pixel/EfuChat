@@ -16,6 +16,8 @@ import {
   where,
 } from '@react-native-firebase/firestore';
 import { db } from './firebase';
+import { shrinkPhoto } from './media';
+import { deleteReelFile, uploadVideo } from './reels';
 import type { Comment, Post, UserProfile } from './types';
 
 export type Feed = 'For you' | 'Following' | 'Near me';
@@ -77,20 +79,48 @@ export function postsWithTag(tag: string) {
   ).then((s) => s.docs.map(toPost));
 }
 
-export async function createPost(me: UserProfile, text: string, poll?: string[]) {
+export const MAX_POST_PHOTOS = 4;
+export const MAX_POST_VIDEO_SECONDS = 180;
+
+export type PostExtras = {
+  /** local photo files (up to 4), or */
+  photos?: string[];
+  /** one local video file (already trimmed / edited) */
+  video?: string;
+  /** the town to show on the post; null = no place */
+  town?: string | null;
+  onProgress?: (p: number) => void;
+};
+
+/** Publishes a post: text, a poll, up to 4 photos or 1 video, and an optional town. Returns the post id. */
+export async function createPost(me: UserProfile, text: string, poll?: string[], extras: PostExtras = {}) {
   const body = text.trim();
   const options = (poll ?? []).map((o) => o.trim()).filter(Boolean).slice(0, 4);
   const isPoll = options.length >= 2;
-  if (!body && !isPoll) return null;
+  const photos = (extras.photos ?? []).slice(0, MAX_POST_PHOTOS);
+  if (!body && !isPoll && !photos.length && !extras.video) return null;
+
+  const media: { path: string; type: 'image' | 'video' }[] = [];
+  if (extras.video) {
+    media.push({ type: 'video', path: await uploadVideo(me, extras.video, extras.onProgress) });
+  } else {
+    for (let i = 0; i < photos.length; i++) {
+      const img = await shrinkPhoto(photos[i]);
+      const ref = await addDoc(collection(db, 'postMedia'), { owner: me.uid, data: img.base64, createdAt: serverTimestamp() });
+      media.push({ type: 'image', path: `postMedia/${ref.id}` });
+      extras.onProgress?.((i + 1) / photos.length);
+    }
+  }
+  const town = extras.town === undefined ? me.town : extras.town;
   const ref = await addDoc(collection(db, 'posts'), {
     uid: me.uid,
     author: { name: me.name, verified: me.verified ?? false, ...(me.handle ? { handle: me.handle } : {}) },
     kind: isPoll ? 'poll' : 'post',
     text: body,
-    media: [],
+    media: isPoll ? [] : media,
     ...(isPoll ? { poll: { options, votes: options.map(() => 0), endsAt: Timestamp.fromMillis(Date.now() + 24 * 3600_000) } } : {}),
     hashtags: hashtagsIn(body),
-    ...(me.town ? { town: me.town } : {}),
+    ...(town ? { town } : {}),
     visibility: 'everyone',
     counts: { likes: 0, comments: 0, reposts: 0, views: 0, tips: 0 },
     status: 'live',
@@ -100,8 +130,27 @@ export async function createPost(me: UserProfile, text: string, poll?: string[])
   return ref.id;
 }
 
-export function deletePost(id: string) {
-  return deleteDoc(doc(db, 'posts', id));
+/** Deletes a post and its photos or video. */
+export async function deletePost(id: string) {
+  const s = await getDoc(doc(db, 'posts', id));
+  await deleteDoc(doc(db, 'posts', id));
+  const media = (s.data()?.media ?? []) as { path: string; type: string }[];
+  for (const m of media) {
+    if (m.path?.startsWith('postMedia/')) await deleteDoc(doc(db, 'postMedia', m.path.slice(10))).catch(() => {});
+    else if (m.path?.startsWith('reels/')) await deleteReelFile(m.path).catch(() => {});
+  }
+}
+
+const postPhotos = new Map<string, string>();
+/** A post photo as a data URI (kept for this session). */
+export async function postPhoto(path: string) {
+  const hit = postPhotos.get(path);
+  if (hit) return hit;
+  const s = await getDoc(doc(db, 'postMedia', path.replace(/^postMedia\//, '')));
+  const uri = `data:image/jpeg;base64,${(s.data()?.data as string | undefined) ?? ''}`;
+  if (postPhotos.size > 40) postPhotos.delete(postPhotos.keys().next().value as string);
+  postPhotos.set(path, uri);
+  return uri;
 }
 
 /* ---------- likes, votes, counts ---------- */

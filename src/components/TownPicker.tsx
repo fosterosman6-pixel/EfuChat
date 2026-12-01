@@ -13,7 +13,7 @@ const SHOW = 6;
 
 /** "Where are you shopping?": my location, recent towns, towns by region with how many items each has. */
 export function TownPicker({
-  visible, onClose, current, anywhere, counts, total, onPick,
+  visible, onClose, current, anywhere, counts, total, onPick, noCounts,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -23,6 +23,8 @@ export function TownPicker({
   counts: (town: string) => number;
   total: number;
   onPick: (town: string) => void;
+  /** hide the item counts (when picking a place for a post) */
+  noCounts?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
@@ -84,7 +86,7 @@ export function TownPicker({
           {needle ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {found.map((t) => (
-                <TownChip key={t.name} name={t.name} n={counts(t.name)} on={current === t.name} onPress={() => pick(t.name)} />
+                <TownChip key={t.name} name={t.name} n={noCounts ? undefined : counts(t.name)} on={current === t.name} onPress={() => pick(t.name)} />
               ))}
               {q.trim().length >= 2 && !found.some((t) => t.name.toLowerCase() === needle) && (
                 <TownChip name={`Use “${q.trim()}”`} n={-1} on={false} onPress={() => pick(q.trim())} />
@@ -114,7 +116,7 @@ export function TownPicker({
                 style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 14, borderRadius: 16, backgroundColor: current === anywhere ? colors.navy : '#FFFFFF', borderWidth: current === anywhere ? 0 : 1, borderColor: colors.line }}
               >
                 <T style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: current === anywhere ? '#FFFFFF' : colors.ink }}>{anywhere}</T>
-                <T style={{ fontSize: 15, color: current === anywhere ? colors.lime : colors.muted }}>{`${total} ${total === 1 ? 'item' : 'items'}`}</T>
+                {!noCounts && <T style={{ fontSize: 15, color: current === anywhere ? colors.lime : colors.muted }}>{`${total} ${total === 1 ? 'item' : 'items'}`}</T>}
               </Pressable>
 
               {recent.length > 0 && (
@@ -122,7 +124,7 @@ export function TownPicker({
                   <Label>RECENT</Label>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {recent.map((t) => (
-                      <TownChip key={t} name={t} n={counts(t)} on={current === t} onPress={() => pick(t)} />
+                      <TownChip key={t} name={t} n={noCounts ? undefined : counts(t)} on={current === t} onPress={() => pick(t)} />
                     ))}
                   </View>
                 </>
@@ -137,7 +139,7 @@ export function TownPicker({
                     <Label>{`${r.toUpperCase()} REGION`}</Label>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {shown.map((t) => (
-                        <TownChip key={t} name={t} n={counts(t)} on={current === t} onPress={() => pick(t)} />
+                        <TownChip key={t} name={t} n={noCounts ? undefined : counts(t)} on={current === t} onPress={() => pick(t)} />
                       ))}
                       {!all && (
                         <Pressable accessibilityRole="button" onPress={() => setOpen({ ...open, [r]: true })} style={chip(false)}>
@@ -159,12 +161,12 @@ export function TownPicker({
 const chip = (on: boolean) =>
   ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }) as const;
 
-function TownChip({ name, n, on, onPress }: { name: string; n: number; on: boolean; onPress: () => void }) {
+function TownChip({ name, n, on, onPress }: { name: string; n?: number; on: boolean; onPress: () => void }) {
   const empty = n === 0;
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={n >= 0 ? `${name}, ${n} items` : name} onPress={onPress} style={chip(on)}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={n != null && n >= 0 ? `${name}, ${n} items` : name} onPress={onPress} style={chip(on)}>
       <T style={{ fontFamily: fonts.bold, fontSize: 16, color: on ? '#FFFFFF' : empty ? colors.muted : colors.ink }}>
-        {`${name}${n > 0 ? ` · ${n}` : ''}${on ? ' ✓' : ''}`}
+        {`${name}${n != null && n > 0 ? ` · ${n}` : ''}${on ? ' ✓' : ''}`}
       </T>
     </Pressable>
   );
