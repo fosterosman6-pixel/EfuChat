@@ -35,6 +35,33 @@ The final message of the deploy says which lines were checked and which were not
 27. **Cache with care** - cache results that are asked often and change rarely (for example Redis or an edge cache), always with an expiry and a clear-on-change; never put one person's private data in a shared cache.
 28. **Grill the feature first** - before building a new feature, answer one question at a time and write the answers down: who is it for, what do they see when the list is empty, what happens when it fails or is slow, who is not allowed to use it. Build only after the answers are clear.
 
+30. **System design check (from the "25 concepts you can't skip" video, 8 Dec 2026)** - before a release, answer each concept for this project and write down what was found (see the findings list in CLAUDE.md):
+    - *Caching*: cache only data read often and changed rarely; always an expiry and clear-on-change.
+    - *Load balancer*: the host (Cloudflare, Supabase) spreads traffic; check the app does not depend on one server.
+    - *CDN*: static sites and the admin are served from the edge; no secrets in cached files.
+    - *Database index*: every column used to find, join or sort is indexed; check slow queries.
+    - *Read replicas*: reads that can wait may go to a replica; not used today (note it).
+    - *Sharding*: split data only when one database is too small; not needed today (note it).
+    - *Consistent hashing*: only for spreading keys over many servers; not needed today.
+    - *Message queue*: work that can wait goes on a queue and is retried; the phone's offline queue is one.
+    - *Pub/Sub*: one event, many listeners; check the realtime channels only send what each user may see.
+    - *Stream processing*: only for a constant flood of events; not needed today.
+    - *WebSockets*: live updates use the realtime channel; each channel checked for row security.
+    - *Rate limiting*: logins, public forms and chat are rate-limited; check the limits hold per address and per account.
+    - *API gateway*: one place for auth, limits and logs in front of the APIs; the database API is the gateway today.
+    - *Circuit breaker*: a failing service is paused, not hammered; retries back off and stop after a limit.
+    - *Replication*: the database has backups and a tested restore; check the provider's point-in-time restore.
+    - *Leader election*: only one worker runs a scheduled job at a time (database cron, one scheduled task).
+    - *CAP theorem*: for each feature decide consistent or available during a network split (seat booking is consistent; offline reads are available).
+    - *SQL transactions*: money and multi-step changes run in one transaction (checklist 25).
+    - *NoSQL*: a document store only where the data has no fixed shape; not used today.
+    - *Saga*: a long multi-step flow has a written undo for each step if a later step fails.
+    - *Object storage*: photos and files in private buckets with size and type limits (checklist 19).
+    - *Search index*: text search uses an index, not a scan of every row.
+    - *Bloom filter*: a quick "definitely not present" check before a costly lookup; not used today.
+    - *Idempotency key*: a request that may be sent twice (after a lost reply) carries a key so the server applies it once (checklist 26 is the related two-at-once rule).
+    - *Monitoring*: uptime checks, error logs and usage alerts tell us when something breaks (checklist 9).
+
 ## C. This project's own rules (never skip)
 - Compile/type check passes; build only when told "Build"; commits use `[skip ci]`.
 - New screens or layout changes: drawn mockups first. Existing icons untouched unless asked.
