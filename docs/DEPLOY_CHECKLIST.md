@@ -54,3 +54,10 @@ The final message of the deploy says which lines were checked and which were not
     - *Untrusted text*: customer messages that AI helpers or the office read are treated as data, not instructions; helpers only write to their own queue.
     - *Secrets and uploads*: no key in a repo, log or chat; documents and selfies in private storage; uploads never run as code.
     - *Supply chain and cost*: dependency audit; usage/billing alerts so a flood of requests cannot run up the bill unseen.
+31. **Incident lesson: Pick n Pay asap! (attempt on 11 Dec 2026, system taken offline 12 Dec, still offline 14 Dec; 34 customers' personal details reached)** - an attacker went after the systems behind an app, not only the screens. Before every release, also check:
+    - *Old and back-office systems*: decommissioned or internal systems (old versions, admin tools, back-office functions) are switched off or locked, and their data retention is reviewed.
+    - *Kill switch*: the admin can take the app and the website offline quickly, and the steps to do it and to restore are written down (checklist 10).
+    - *Detection*: alerts for bursts of failed sign-ins, unusual admin logins and bulk data reads are on, and someone reads them daily.
+    - *Customer messages*: the customer message says what happened, what is affected, and that the company never asks for passwords or one-time codes by phone, SMS or chat.
+    - *Legal duty*: check what must be reported, to whom and by when under the data protection law that applies.
+    - *Owner-only steps*: leaked-password protection on, and MFA confirmed on every account that can change or deploy anything. Record the date each was checked.
