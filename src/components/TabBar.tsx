@@ -17,7 +17,7 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   me: { icon: 'person', label: 'Me' },
 };
 
-/** Flat full-width navy bar along the bottom (TikTok style): Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
+/** Floating-style navy pill on a light strip along the bottom: Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
 export function TabBar({ state, onTab }: { state: { index: number; routes: { key: string; name: string }[] }; onTab: (routeKey: string) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
@@ -28,12 +28,13 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   useEffect(() => (user ? subscribeOrders(user.uid, 'seller', (o) => setNewOrders((o ?? []).filter((x) => x.status === 'new').length)) : undefined), [user]);
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 4) }]}>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={styles.pill}>
         {state.routes.flatMap((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return [];
           const focused = state.index === i;
-          const col = focused ? colors.lime : colors.soft;
+          const col = focused ? colors.navy : colors.soft;
           const item = (
             <Pressable
               key={route.key}
@@ -45,7 +46,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
               }}
               style={styles.slot}
             >
-              <View>
+              <View style={focused ? styles.activeIcon : undefined}>
                 <Icon name={tab.icon} color={col} size={28} />
                 {route.name === 'chats' && unread > 0 && (
                   <View style={{ position: 'absolute', top: -7, right: -16, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
@@ -56,7 +57,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
                   <View style={{ position: 'absolute', top: -2, right: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy }} />
                 )}
               </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: col, fontSize: 14, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ color: focused ? '#FFFFFF' : colors.soft, fontSize: 14, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
             </Pressable>
           );
           // The + sits in the middle, after Chats; it opens Create and is not a page you can swipe to.
@@ -70,13 +71,18 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
             </View>,
           ];
         })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Flat, full width, like TikTok: no round top, nothing floats over the feed.
-  bar: { paddingTop: 6, backgroundColor: colors.navy, borderTopWidth: 1, borderTopColor: colors.navy700, flexDirection: 'row', alignItems: 'center' },
+  // A light strip holds the navy pill, so the bar never covers the lists above it.
+  bar: { paddingTop: 8, paddingHorizontal: 12, backgroundColor: colors.surface },
+  // Floating-style navy pill with the tabs inside.
+  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.navy, borderRadius: 32, paddingVertical: 6, paddingHorizontal: 6, shadowColor: colors.navy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  // Open tab: lime pill behind the icon.
+  activeIcon: { backgroundColor: colors.lime, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52 },
   plus: {
     width: 58,
