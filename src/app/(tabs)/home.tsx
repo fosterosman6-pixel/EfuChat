@@ -84,7 +84,7 @@ export default function Home() {
                 </View>
               </Pressable>
               <View style={{ flexDirection: 'row', marginTop: 10, borderTopWidth: 1, borderColor: colors.surface100 }}>
-                <Quick icon="edit" label="Post" onPress={() => router.push('/create-post')} />
+                <Quick icon="edit" label="Post" primary onPress={() => router.push('/create-post')} />
                 <Quick icon="video" label="Reel" onPress={() => router.push('/create-reel')} />
                 <Quick icon="store" label="Sell" onPress={() => router.push('/sell')} />
               </View>
@@ -122,11 +122,11 @@ export default function Home() {
   );
 }
 
-function Quick({ icon, label, onPress }: { icon: 'edit' | 'video' | 'store'; label: string; onPress: () => void }) {
+function Quick({ icon, label, primary, onPress }: { icon: 'edit' | 'video' | 'store'; label: string; primary?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46 }}>
-      <Icon name={icon} color={icon === 'video' ? colors.danger : icon === 'store' ? colors.lime600 : colors.navy700} size={20} />
-      <T style={{ fontSize: 17, fontFamily: fonts.display }}>{label}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: 999, marginHorizontal: 3, backgroundColor: primary ? colors.lime : '#FFFFFF', borderWidth: primary ? 0 : 1, borderColor: colors.line }}>
+      <Icon name={icon} color={icon === 'video' ? '#EF4444' : icon === 'store' ? colors.navy : colors.navy} size={20} />
+      <T style={{ fontSize: 15, fontFamily: fonts.display, color: colors.navy }}>{label}</T>
     </Pressable>
   );
 }

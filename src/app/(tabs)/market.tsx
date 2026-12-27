@@ -119,9 +119,10 @@ export default function Market() {
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
                 <Tool icon="tag" label="Sell" strong onPress={() => router.push('/sell')} />
-                <Tool icon="pin" label={`${everywhere ? 'Malawi' : town} ▾`} a11y={`Market town: ${town ?? ANYWHERE}. Change`} on={!everywhere} onPress={() => setTownOpen(true)} />
+                <Tool icon="pin" text label={`${everywhere ? 'Malawi' : town} ▾`} a11y={`Market town: ${town ?? ANYWHERE}. Change`} on={!everywhere} onPress={() => setTownOpen(true)} />
                 <Tool
                   icon="filter"
+                  text
                   label={activeFilters ? `Filters · ${activeFilters}` : 'Filters'}
                   on={activeFilters > 0}
                   onPress={() => {
@@ -209,7 +210,7 @@ export default function Market() {
               <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
                 {items === null
                   ? 'Loading…'
-                  : `${everywhere ? "Today's picks" : `In ${town}`} · ${shown.length} ${shown.length === 1 ? 'item' : 'items'}${sort !== 'newest' ? ` · ${sortLabel.toLowerCase()}` : ''}`}
+                  : `${everywhere ? 'Near you in Malawi' : `In ${town}`} · ${shown.length} ${shown.length === 1 ? 'item' : 'items'}${sort !== 'newest' ? ` · ${sortLabel.toLowerCase()}` : ''}`}
               </T>
             </View>
           </View>
@@ -342,7 +343,7 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 
-function Tool({ icon, label, on, strong, a11y, onPress }: { icon: IconName; label: string; on?: boolean; strong?: boolean; a11y?: string; onPress: () => void }) {
+function Tool({ icon, label, on, strong, text, a11y, onPress }: { icon: IconName; label: string; on?: boolean; strong?: boolean; text?: boolean; a11y?: string; onPress: () => void }) {
   const dark = on || strong;
   return (
     <Pressable
@@ -350,7 +351,7 @@ function Tool({ icon, label, on, strong, a11y, onPress }: { icon: IconName; labe
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ selected: !!on }}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: strong ? colors.lime : on ? colors.navy : colors.surface100 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: strong ? 48 : 44, paddingHorizontal: text ? 6 : 14, borderRadius: 999, backgroundColor: text ? 'transparent' : strong ? colors.lime : on ? colors.navy : colors.surface100 }}
     >
       <Icon name={icon} color={strong ? colors.navy : on ? colors.lime : colors.navy} size={18} />
       <T style={{ fontFamily: fonts.bold, fontSize: 16, color: dark && !strong ? '#FFFFFF' : colors.ink }} numberOfLines={1}>
