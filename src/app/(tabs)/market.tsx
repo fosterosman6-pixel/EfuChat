@@ -78,8 +78,6 @@ export default function Market() {
     return list;
   }, [searched, filters, sort, town]); // eslint-disable-line react-hooks/exhaustive-deps
   const { width: winW } = useWindowDimensions();
-  // Three tiles per row that fill the width (12px side padding, 8px gaps), so labels such as Electronics fit.
-  const catTileW = 96;
   const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
   const activeFilters = (filters.min ? 1 : 0) + (filters.max ? 1 : 0) + (filters.condition !== 'any' ? 1 : 0) + (filters.delivery ? 1 : 0) + (filters.deals ? 1 : 0);
@@ -92,9 +90,22 @@ export default function Market() {
     <View style={{ flex: 1 }}>
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
-          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.displayXb }}>Market</T>
-          <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
-          <IconButton name="store" label="My shop" onPress={() => router.push('/my-shop')} />
+          <View style={{ flex: 1 }}>
+            <T style={{ color: '#FFFFFF', fontSize: 24, fontFamily: fonts.displayXb }}>Market</T>
+            <T style={{ color: colors.soft, fontSize: 14 }}>Buy and sell near you</T>
+          </View>
+          <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+          <IconButton
+            name="dots"
+            label="More"
+            onPress={() =>
+              dialog('Market', undefined, [
+                { text: 'Saved items', onPress: () => router.push('/saved') },
+                { text: 'My shop', onPress: () => router.push('/my-shop') },
+                { text: 'Cancel', style: 'cancel' },
+              ])
+            }
+          />
         </View>
       </View>
 
@@ -103,8 +114,8 @@ export default function Market() {
         keyExtractor={(l) => l.id}
         numColumns={2}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
-        columnWrapperStyle={{ gap: 4 }}
-        contentContainerStyle={{ gap: 4, paddingBottom: 110 }}
+        columnWrapperStyle={{ gap: 12, paddingHorizontal: 12 }}
+        contentContainerStyle={{ gap: 12, paddingBottom: 110 }}
         ListHeaderComponent={
           <View>
             <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, paddingBottom: 10, gap: 10 }}>
@@ -116,6 +127,7 @@ export default function Market() {
                     <Icon name="close" color={colors.muted} size={18} />
                   </Pressable>
                 )}
+                <IconButton name="filter" label="Filters" color={colors.navy} onPress={() => { setDraft(filters); setFilterOpen(true); }} />
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
                 <Tool icon="tag" label="Sell" strong onPress={() => router.push('/sell')} />
@@ -149,7 +161,7 @@ export default function Market() {
               <View style={{ paddingHorizontal: 12, gap: 10 }}>
                 <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingBottom: 2 }}>
-                  {CATEGORIES.map((c, i) => {
+                  {CATEGORIES.map((c) => {
                     const on = cat === c.id;
                     return (
                       <Pressable
@@ -158,24 +170,24 @@ export default function Market() {
                         accessibilityLabel={c.label}
                         accessibilityState={{ selected: on }}
                         onPress={() => setCat(c.id)}
-                        style={{ width: catTileW, minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
                       >
-                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : colors.greyTint }}>
-                          <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />
-                        </View>
-                        <T numberOfLines={1} style={{ fontSize: 14, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
+                        <Icon name={c.icon} color={on ? colors.lime : colors.navy} size={18} />
+                        <T numberOfLines={1} style={{ fontSize: 15, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
                       </Pressable>
                     );
                   })}
                 </ScrollView>
               </View>
             </View>
-                        <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
-              <T style={{ fontSize: 16, fontFamily: fonts.display, color: colors.navy }}>
-                {items === null
-                  ? 'Loading…'
-                  : `${everywhere ? 'Near you in Malawi' : `In ${town}`} · ${shown.length} ${shown.length === 1 ? 'item' : 'items'}${sort !== 'newest' ? ` · ${sortLabel.toLowerCase()}` : ''}`}
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
+              <T style={{ flex: 1, fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
+                {items === null ? 'Loading…' : `Near you in ${everywhere ? 'Malawi' : town}`}
               </T>
+              <Pressable accessibilityRole="button" accessibilityLabel="See all" onPress={() => setCat('all')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.lime600 }}>See all</T>
+                <Icon name="chev" color={colors.lime600} size={16} />
+              </Pressable>
             </View>
           </View>
         }
@@ -333,20 +345,10 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       accessibilityRole="button"
       accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}${sale ? `, ${pctOff(l)} percent off` : ''}, ${CONDITION_LABEL[l.condition]}, ${l.town}, sold by ${l.seller.name}`}
       onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
-      style={{ flex: 1, maxWidth: '50%', backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+      style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', shadowColor: '#0A1F44', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }}
     >
       <View style={{ aspectRatio: 1, backgroundColor: colors.lime100 }}>
         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
-        <View style={{ position: 'absolute', top: 8, left: 8, gap: 4, alignItems: 'flex-start' }}>
-          <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.lime }}>
-            <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.navy }}>{CONDITION_LABEL[l.condition]}</T>
-          </View>
-          {sale && (
-            <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.navy }}>
-              <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.lime }}>{`-${pctOff(l)}%`}</T>
-            </View>
-          )}
-        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={saved ? 'Remove from saved' : 'Save'}
@@ -356,12 +358,6 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
         >
           <Icon name="heart" color={saved ? colors.danger : colors.muted} size={20} />
         </Pressable>
-        {l.matolaDelivery && (
-          <View style={{ position: 'absolute', bottom: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(10,34,83,0.82)' }}>
-            <Icon name="truck" color={colors.lime} size={13} />
-            <T style={{ fontSize: 15, fontFamily: fonts.bold, color: '#FFFFFF' }}>Delivery</T>
-          </View>
-        )}
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>

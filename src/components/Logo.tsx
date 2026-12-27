@@ -1,5 +1,5 @@
 import Svg, { Path, Rect } from 'react-native-svg';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { colors, fonts } from '../lib/theme';
 
 /** EfuChat chat-bubble mark (new for this app; the EfuLogistix logo is untouched). */
@@ -12,10 +12,17 @@ export function LogoMark({ size = 76 }: { size?: number }) {
   );
 }
 
-export function Wordmark({ size = 24 }: { size?: number }) {
-  return (
+export function Wordmark({ size = 24, tagline = false }: { size?: number; tagline?: boolean }) {
+  const mark = (
     <Text accessibilityRole="header" style={{ fontFamily: fonts.extrabold, fontSize: size, color: '#FFFFFF' }}>
       Efu<Text style={{ color: colors.lime }}>Chat</Text>
     </Text>
+  );
+  if (!tagline) return mark;
+  return (
+    <View>
+      {mark}
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.soft }}>Connect. Share. Belong.</Text>
+    </View>
   );
 }

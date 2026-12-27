@@ -49,11 +49,16 @@ export default function Home() {
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
-            <Wordmark size={24} />
+            <Wordmark size={24} tagline />
           </View>
-          <IconButton name="search" label="Search posts, people and topics" onPress={() => router.push('/explore')} />
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+          <IconButton name="dots" label="More" onPress={() => router.push('/settings')} />
         </View>
+        <Pressable accessibilityRole="search" accessibilityLabel="Search EfuChat" onPress={() => router.push('/explore')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 8, minHeight: 46, paddingLeft: 14, paddingRight: 6, borderRadius: 999, backgroundColor: '#FFFFFF' }}>
+          <Icon name="search" color={colors.muted} size={20} />
+          <T style={{ flex: 1, color: colors.muted, fontSize: 16 }}>Search EfuChat</T>
+          <IconButton name="filter" label="Search filters" color={colors.navy} onPress={() => router.push('/explore')} />
+        </Pressable>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {(['For you', 'Following', 'Reels', 'Marketplace'] as const).map((f) => {
             const on = (f === 'For you' || f === 'Following') && f === feed;

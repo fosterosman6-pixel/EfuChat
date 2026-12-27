@@ -78,17 +78,25 @@ export default function Chats() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 12, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
-            <Wordmark size={28} />
+            <Wordmark size={28} tagline />
           </View>
-          <IconButton name="qr" label="Scan a QR code" onPress={() => router.push('/scan')} />
-          <IconButton name="plus" label={t('newChat')} onPress={() => router.push('/new-chat')} />
+          <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
+          <IconButton
+            name="dots"
+            label="More"
+            onPress={() =>
+              dialog('EfuChat', undefined, [
+                { text: 'Scan a QR code', onPress: () => router.push('/scan') },
+                { text: t('newChat'), onPress: () => router.push('/new-chat') },
+                { text: 'Cancel', style: 'cancel' },
+              ])
+            }
+          />
         </View>
-      </View>
-      <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, borderBottomWidth: 8, borderColor: colors.surface100 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginHorizontal: 12, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface100 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, marginHorizontal: 12, paddingHorizontal: 14, borderRadius: 999, backgroundColor: '#FFFFFF' }}>
           <Icon name="search" color={colors.muted} size={20} />
           <ScaledTextInput
             accessibilityLabel="Search chats"
@@ -105,6 +113,8 @@ export default function Chats() {
             </Pressable>
           )}
         </View>
+      </View>
+      <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, borderBottomWidth: 8, borderColor: colors.surface100 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 10 }}>
           <Chip label="All" active={filter === 'all'} onPress={() => setFilter('all')} />
           <Chip label={unreadCount ? `Unread · ${unreadCount}` : 'Unread'} active={filter === 'unread'} onPress={() => setFilter('unread')} />
@@ -120,8 +130,8 @@ export default function Chats() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
         data={shown}
         keyExtractor={(c) => c.id}
-        style={{ backgroundColor: '#FFFFFF' }}
-        contentContainerStyle={{ paddingBottom: 110 }}
+        style={{ backgroundColor: colors.surface100 }}
+        contentContainerStyle={{ paddingTop: 10, paddingBottom: 110, gap: 10 }}
         ListEmptyComponent={
           !ready && !loadError ? (
             <View style={{ paddingTop: 8 }}>{[0, 1, 2, 3].map((i) => (<View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}><SkeletonBlock w={56} h={56} r={28} /><View style={{ flex: 1, gap: 8 }}><SkeletonBlock w="60%" h={14} /><SkeletonBlock w="85%" h={12} /></View></View>))}</View>
@@ -192,7 +202,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
       onPress={() => router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 14, backgroundColor: pressed ? colors.lime100 : '#FFFFFF' })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 12, paddingLeft: 14, borderRadius: 18, backgroundColor: pressed ? colors.lime100 : '#FFFFFF', shadowColor: '#0A1F44', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 })}
     >
       {group ? (
         <View>
@@ -213,7 +223,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
           {online && <View style={{ position: 'absolute', right: 1, bottom: 1, width: 16, height: 16, borderRadius: 8, backgroundColor: '#22C55E', borderWidth: 3, borderColor: '#FFFFFF' }} />}
         </View>
       )}
-      <View style={{ flex: 1, minWidth: 0, gap: 4, paddingVertical: 14, paddingRight: 14, borderBottomWidth: 1, borderColor: colors.surface100 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4, paddingVertical: 14, paddingRight: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <T style={{ fontFamily: fonts.display, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>

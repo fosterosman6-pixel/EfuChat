@@ -110,7 +110,7 @@ function ReelsFeed() {
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 44 }} />
         <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
-          {([['all', 'For you'], ['following', 'Following']] as const).map(([id, label]) => {
+          {([['following', 'Following'], ['all', 'For you']] as const).map(([id, label]) => {
             const on = tab === id;
             return (
               <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -255,16 +255,13 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         </Pressable>
         <Side icon="heart" label={String(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
         <Side icon="comment" label={String(counts.comments)} a11y="Comments" onPress={onComments} />
-        {!mine && (
-          <Side icon="wallet" label="Tip" a11y={`Send ${post.author.name} a tip`} onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your reel' } })} />
-        )}
-        <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
         <Side
           icon="share"
           label="Share"
           a11y="Share"
           onPress={() => Share.share({ message: `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` }).catch(() => {})}
         />
+        <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
       </View>
 
       <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 80, gap: 6 }}>
@@ -292,6 +289,10 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
             {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'See less' : 'See more'}</T>}
           </Pressable>
         )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="music" color="#FFFFFF" size={15} />
+          <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }} numberOfLines={1}>{`${post.author.name} · Original audio`}</T>
+        </View>
       </View>
       {/* Spinning music disc with the creator's photo. */}
       <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: barSpace + 24, width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.lime, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
@@ -299,10 +300,6 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
         </Animated.View>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Search EfuChat" onPress={() => router.push('/explore')} style={{ position: 'absolute', left: 16, right: 80, bottom: barSpace + 20, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
-        <Icon name="search" color={colors.muted} size={20} />
-        <T style={{ color: colors.muted, fontSize: 15 }}>Search EfuChat</T>
-      </Pressable>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace + 8, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
