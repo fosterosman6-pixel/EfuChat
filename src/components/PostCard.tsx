@@ -13,6 +13,7 @@ import type { Post } from '../lib/types';
 import { Icon, T } from './ui';
 import { shareLink } from '../lib/links';
 import { UserAvatar } from './UserAvatar';
+import { useVerifiedFlag } from '../lib/verified';
 
 /** Text with #hashtags in lime green; tapping one opens Explore for that tag. */
 export function RichText({ text, size: base = 15 }: { text: string; size?: number }) {
@@ -99,6 +100,7 @@ function Poll({ post, me }: { post: Post; me: string }) {
 
 export function PostCard({ post, onOpen = true, photo, following, onFollow, flat }: { post: Post; onOpen?: boolean; photo?: string | null; following?: boolean; onFollow?: () => void; /** edge to edge, like Facebook */ flat?: boolean }) {
   const [followed, setFollowed] = useState(false);
+  const authorVerified = useVerifiedFlag(post.uid, post.author.verified);
   const { user, profile } = useSession();
   const me = user?.uid ?? '';
   const [liked, setLikedState] = useState(false);
@@ -164,7 +166,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
             <T style={{ fontFamily: fonts.bold }} numberOfLines={1}>
               {post.author.name}
             </T>
-            {post.author.verified && <Icon name="verified" color={colors.lime600} size={16} />}
+            {authorVerified && <Icon name="verified" color={colors.lime600} size={16} />}
           </View>
           <T style={{ fontSize: 14, color: colors.muted }}>
             {post.sponsored ? 'Sponsored' : `${post.author.handle ? `@${post.author.handle} · ` : ''}${ago(post.createdAt)}`}

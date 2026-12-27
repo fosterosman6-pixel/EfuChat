@@ -17,6 +17,7 @@ import { db } from '../lib/firebase';
 import type { IconName } from '../lib/icons';
 import { shareLink } from '../lib/links';
 import type { Comment, Post } from '../lib/types';
+import { useVerifiedFlag } from '../lib/verified';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
 export default function Reels() {
@@ -160,6 +161,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const [more, setMore] = useState(false);
   const [progress, setProgress] = useState(0);
   const me = user?.uid ?? '';
+  const authorVerified = useVerifiedFlag(post.uid, post.author.verified);
   const player = useVideoPlayer(uri ? { uri } : null, (p) => {
     p.loop = true;
     p.timeUpdateEventInterval = 0.25;
@@ -268,6 +270,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <T style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
           </T>
+          {authorVerified && <Icon name="verified" color={colors.lime} size={18} />}
           {!mine && !!me && (
             <Pressable
               accessibilityRole="button"
