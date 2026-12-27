@@ -115,7 +115,8 @@
         }
       ],
       "expo-video",
-      "./plugins/withEfuLogistixQuery"
+      "./plugins/withEfuLogistixQuery",
+      "./plugins/withNavigationBar"
     ],
     "scheme": "efuchat",
     "experiments": {
