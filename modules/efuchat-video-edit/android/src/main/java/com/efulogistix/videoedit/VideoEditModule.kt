@@ -125,6 +125,16 @@ class VideoEditModule : Module() {
         h = (h * (b - t)).roundToInt()
       }
     }
+    // A phone recording can carry a turn in its file (rotation tag). Bake it into the picture so the saved video plays upright everywhere.
+    val sourceTurn = run {
+      val r = MediaMetadataRetriever()
+      try { r.setDataSource(context, Uri.parse(uri)); r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0 } catch (e: Exception) { 0 } finally { r.release() }
+    }
+    val turn = ((sourceTurn % 360) + 360) % 360
+    if (turn != 0) {
+      effects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees((360 - turn).toFloat()).build())
+      if (turn == 90 || turn == 270) { val x = w; w = h; h = x }
+    }
     val rotate = ((num(o, "rotate") ?: 0.0).toInt() % 360 + 360) % 360
     if (rotate != 0) {
       // Media3 turns counter-clockwise for positive degrees; the app means clockwise.

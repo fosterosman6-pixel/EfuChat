@@ -219,7 +219,9 @@ export function VideoEditor({
     player.pause();
     // Big phone videos are always made smaller (at most 1280 px), even with no edits.
     const big = Math.max(info.width, info.height) > 1280;
-    if (!hasEdits(edit, info.durationMs) && !big) return onDone(uri, seconds);
+    // A turned recording must be re-encoded so the turn is baked into the picture.
+    const turned = ((((info.rotation ?? 0) % 360) + 360) % 360) !== 0;
+    if (!hasEdits(edit, info.durationMs) && !big && !turned) return onDone(uri, seconds);
     setBusy(0);
     try {
       const out = await editVideo(uri, edit, setBusy);
