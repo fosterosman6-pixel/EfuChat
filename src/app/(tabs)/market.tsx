@@ -79,7 +79,7 @@ export default function Market() {
   }, [searched, filters, sort, town]); // eslint-disable-line react-hooks/exhaustive-deps
   const { width: winW } = useWindowDimensions();
   // Three tiles per row that fill the width (12px side padding, 8px gaps), so labels such as Electronics fit.
-  const catTileW = Math.floor((winW - 24 - 16) / 3);
+  const catTileW = 96;
   const featured = useMemo(() => (items ?? []).filter((l) => inTown(l)).slice(0, 6), [items, town]); // eslint-disable-line react-hooks/exhaustive-deps
   const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
@@ -148,7 +148,7 @@ export default function Market() {
               </ScrollView>
               <View style={{ paddingHorizontal: 12, gap: 10 }}>
                 <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingBottom: 2 }}>
                   {CATEGORIES.map((c, i) => {
                     const on = cat === c.id;
                     return (
@@ -167,7 +167,7 @@ export default function Market() {
                       </Pressable>
                     );
                   })}
-                </View>
+                </ScrollView>
               </View>
             </View>
             {featured.length > 0 && (

@@ -39,9 +39,7 @@ export default function Home() {
   const empty =
     feed === 'Following'
       ? 'Follow people to see their posts here. Tap a name on any post to open their profile.'
-      : feed === 'Near me' && !profile?.town
-        ? 'Add your town in Me to see posts from people near you.'
-        : 'No posts yet. Be the first: tap + and choose Post.';
+      : 'No posts yet. Be the first: tap + and choose Post.';
 
   const first = (profile?.name ?? '').split(' ')[0];
 
@@ -56,10 +54,10 @@ export default function Home() {
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
         </View>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
-          {(['For you', 'Following', 'Near me'] as const).map((f) => {
-            const on = f === feed;
+          {(['For you', 'Following', 'Reels', 'Marketplace'] as const).map((f) => {
+            const on = (f === 'For you' || f === 'Following') && f === feed;
             return (
-              <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setFeed(f)} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }}>
+              <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => (f === 'Reels' ? router.push('/reels') : f === 'Marketplace' ? router.push('/market') : setFeed(f))} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }}>
                 <T numberOfLines={1} fit style={{ fontSize: 17, fontFamily: on ? fonts.displayXb : fonts.displaySemi, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
                   {f}
                 </T>

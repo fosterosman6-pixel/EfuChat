@@ -1,12 +1,12 @@
 // EfuLogistix brand tokens, used across EfuChat.
 export const colors = {
-  navy: '#0A1F44',
+  navy: '#0B2250',
   navy700: '#1E3A78',
-  lime: '#BFFF00',
+  lime: '#A8E10C',
   lime600: '#4D7300',
   lime100: '#EEF8D2',
   surface: '#FFFFFF',
-  surface100: '#F3F5F9',
+  surface100: '#F4F6F9',
   ink: '#0F1B38',
   muted: '#566079',
   line: '#DCE1EA',
