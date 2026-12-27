@@ -80,7 +80,6 @@ export default function Market() {
   const { width: winW } = useWindowDimensions();
   // Three tiles per row that fill the width (12px side padding, 8px gaps), so labels such as Electronics fit.
   const catTileW = 96;
-  const featured = useMemo(() => (items ?? []).filter((l) => inTown(l)).slice(0, 6), [items, town]); // eslint-disable-line react-hooks/exhaustive-deps
   const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
   const activeFilters = (filters.min ? 1 : 0) + (filters.max ? 1 : 0) + (filters.condition !== 'any' ? 1 : 0) + (filters.delivery ? 1 : 0) + (filters.deals ? 1 : 0);
@@ -171,43 +170,7 @@ export default function Market() {
                 </ScrollView>
               </View>
             </View>
-            {featured.length > 0 && (
-              <View style={{ paddingTop: 14, gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-                  <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>Featured near you</T>
-                  <Pressable accessibilityRole="button" accessibilityLabel="See all featured" onPress={() => setSort('newest')} hitSlop={8}>
-                    <T style={{ fontSize: 16, fontFamily: fonts.bold, color: colors.lime600 }}>See all</T>
-                  </Pressable>
-                </View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 12 }}>
-                  {featured.map((l) => (
-                    <Pressable
-                      key={l.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}, ${l.town}`}
-                      onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
-                      style={{ width: 200, backgroundColor: '#FFFFFF', borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: colors.line }}
-                    >
-                      <View style={{ height: 130, backgroundColor: colors.lime100 }}>
-                        {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
-                        <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.navy }}>
-                          <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.lime }}>Featured</T>
-                        </View>
-                      </View>
-                      <View style={{ padding: 12, gap: 4 }}>
-                        <T style={{ fontSize: 19, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
-                        <T style={{ fontSize: 16, fontFamily: fonts.bold }} numberOfLines={2}>{l.title}</T>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                          <Icon name="pin" color={colors.muted} size={13} />
-                          <T style={{ fontSize: 15, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>{l.town}</T>
-                        </View>
-                      </View>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-            <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
+                        <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
               <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
                 {items === null
                   ? 'Loading…'
