@@ -105,7 +105,7 @@ export default function EditProfile() {
               <Icon name="camera" color={colors.lime} size={18} />
             </View>
           </View>
-          <T style={{ fontSize: 13, color: colors.muted }}>{photoBusy ? 'Preparing photo…' : 'Change photo'}</T>
+          <T style={{ fontSize: 14, color: colors.muted }}>{photoBusy ? 'Preparing photo…' : 'Change photo'}</T>
         </Pressable>
 
         <Field label="NAME" value={name} onChange={(v) => setName(v.slice(0, 60))} />
@@ -133,16 +133,16 @@ export default function EditProfile() {
                 onPress={() => setKind(k.id)}
                 style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: kind === k.id ? colors.navy : colors.line, backgroundColor: kind === k.id ? colors.navy : '#FFFFFF' }}
               >
-                <T style={{ fontSize: 13, fontFamily: fonts.bold, color: kind === k.id ? '#FFFFFF' : colors.ink }}>{k.label}</T>
+                <T style={{ fontSize: 14, fontFamily: fonts.bold, color: kind === k.id ? '#FFFFFF' : colors.ink }}>{k.label}</T>
               </Pressable>
             ))}
           </View>
-          <T style={{ fontSize: 12, color: colors.muted }}>Creators and businesses get a profile button and stats.</T>
+          <T style={{ fontSize: 14, color: colors.muted }}>Creators and businesses get a profile button and stats.</T>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 16, paddingTop: 8 }}>
           <Icon name="phone" color={colors.muted} size={16} />
-          <T style={{ fontSize: 13, color: colors.muted }}>{`${user?.phoneNumber ?? ''} · your number can't be changed here`}</T>
+          <T style={{ fontSize: 14, color: colors.muted }}>{`${user?.phoneNumber ?? ''} · your number can't be changed here`}</T>
         </View>
       </ScrollView>
       <View style={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
@@ -152,7 +152,7 @@ export default function EditProfile() {
   );
 }
 
-const label = { fontSize: 12, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 } as const;
+const label = { fontSize: 14, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 } as const;
 
 function Field({
   label: l,
@@ -191,7 +191,7 @@ function Field({
         />
         {right}
       </View>
-      {hint && <T style={{ fontSize: 12, color: hintColor, fontFamily: hintColor === colors.muted ? fonts.regular : fonts.bold }}>{hint}</T>}
+      {hint && <T style={{ fontSize: 14, color: hintColor, fontFamily: hintColor === colors.muted ? fonts.regular : fonts.bold }}>{hint}</T>}
     </View>
   );
 }
