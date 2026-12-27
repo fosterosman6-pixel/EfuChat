@@ -2,7 +2,7 @@ import { TabBar } from '../components/TabBar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
 import { Icon, IconButton, T } from '../components/ui';
@@ -65,8 +65,16 @@ function ReelsFeed() {
   }, [load]);
   const reels = all === null ? null : tab === 'all' ? all : all.filter((r) => following.includes(r.uid));
 
+  // Swipe sideways (not up/down, which scrolls reels) to move to the neighbouring tab: right = Home, left = Chat.
+  const sideSwipe = PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2.2 * Math.abs(g.dy),
+    onPanResponderRelease: (_, g) => {
+      if (g.dx < -70) router.replace('/chats' as never);
+      else if (g.dx > 70) router.replace('/home' as never);
+    },
+  }).panHandlers;
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }} {...sideSwipe}>
       {reels === null ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.lime} size="large" />
