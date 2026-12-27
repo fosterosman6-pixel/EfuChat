@@ -105,7 +105,7 @@ export default function Market() {
         numColumns={2}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
         columnWrapperStyle={{ gap: 4 }}
-        contentContainerStyle={{ gap: 4, paddingBottom: 24 }}
+        contentContainerStyle={{ gap: 4, paddingBottom: 110 }}
         ListHeaderComponent={
           <View>
             <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, paddingBottom: 10, gap: 10 }}>

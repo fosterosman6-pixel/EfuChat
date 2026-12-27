@@ -117,7 +117,7 @@ export default function Chats() {
         data={shown}
         keyExtractor={(c) => c.id}
         style={{ backgroundColor: '#FFFFFF' }}
-        contentContainerStyle={{ paddingBottom: 16 }}
+        contentContainerStyle={{ paddingBottom: 110 }}
         ListEmptyComponent={
           q.trim() ? (
             <View style={{ alignItems: 'center', gap: 12, marginTop: 40, paddingHorizontal: 24 }}>

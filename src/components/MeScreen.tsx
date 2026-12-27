@@ -99,7 +99,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         </View>
       </View>
 
-      <ScrollView onScroll={barScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView onScroll={barScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
         <View style={{ backgroundColor: '#FFFFFF', padding: 14, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 999, padding: 2 }}>

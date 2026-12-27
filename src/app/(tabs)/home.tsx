@@ -72,7 +72,7 @@ export default function Home() {
       <FlatList onScroll={barScroll} scrollEventThrottle={16}
         data={posts ?? []}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ paddingBottom: 16, gap: 8 }}
+        contentContainerStyle={{ paddingBottom: 110, gap: 8 }}
         refreshControl={<RefreshControl refreshing={posts === null} onRefresh={() => setRefreshKey((k) => k + 1)} tintColor={colors.navy} />}
         ListHeaderComponent={
           <View style={{ gap: 8 }}>

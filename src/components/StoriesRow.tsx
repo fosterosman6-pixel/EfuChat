@@ -60,65 +60,49 @@ export function StoryCards() {
   const mine = groups.find((g) => g.uid === user?.uid);
   const others = groups.filter((g) => g.uid !== user?.uid);
   const people = usePeople(others.map((g) => g.uid));
-  const W = 104;
-  const H = 176;
+  // Round tiles, as in the approved Home draft: a ring for unseen stories, the name under it.
+  const R = 68;
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: 14 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={mine ? 'Your story' : 'Add to your story'}
         onPress={() => (mine && user ? router.push({ pathname: '/story/[uid]', params: { uid: user.uid } }) : router.push('/new-story'))}
-        style={{ width: W, height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.line }}
+        style={{ width: 84, alignItems: 'center', gap: 6 }}
       >
-        <View style={{ height: 112, backgroundColor: colors.navy700, alignItems: 'center', justifyContent: 'center' }}>
-          {profile?.photoURL ? (
-            <Image source={{ uri: profile.photoURL }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
-          ) : (
-            <Avatar name={profile?.name ?? 'Me'} size={64} rounded={999} />
-          )}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add to your story"
-          onPress={() => router.push('/new-story')}
-          hitSlop={8}
-          style={{ position: 'absolute', top: 94, alignSelf: 'center', width: 38, height: 38, borderRadius: 19, backgroundColor: colors.lime, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon name="plus" color={colors.navy} size={20} />
-        </Pressable>
-        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 }}>
-          <T style={{ fontFamily: fonts.bold, fontSize: 14, textAlign: 'center' }} numberOfLines={1} fit>
-            {t('yourStory')}
-          </T>
-        </View>
-      </Pressable>
-      {others.map((g) => {
-        const last = g.stories[g.stories.length - 1];
-        const bg = last?.bg || colors.navy700;
-        return (
+        <View style={{ width: R + 8, height: R + 8, alignItems: 'center', justifyContent: 'center' }}>
+          <Avatar name={profile?.name ?? 'Me'} size={R} rounded={999} uri={profile?.photoURL} />
           <Pressable
-            key={g.uid}
             accessibilityRole="button"
-            accessibilityLabel={`Story from ${g.name}${g.seen ? '' : ', new'}`}
-            onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
-            style={{ width: W, height: H, borderRadius: 16, overflow: 'hidden', backgroundColor: bg, padding: 8, justifyContent: 'space-between' }}
+            accessibilityLabel="Add to your story"
+            onPress={() => router.push('/new-story')}
+            hitSlop={8}
+            style={{ position: 'absolute', right: 0, bottom: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.lime, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
           >
-            <CardPhoto story={last} />
-            <View style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 3, borderColor: g.seen ? colors.soft : colors.lime, padding: 2, backgroundColor: bg }}>
-              <Avatar name={g.name} size={32} rounded={999} uri={people[g.uid]?.photoURL} />
-            </View>
-            {!!last?.text && last.kind === 'text' && (
-              <T style={{ color: storyTextColor(bg), fontSize: 14, fontFamily: fonts.bold, textAlign: 'center' }} numberOfLines={3}>
-                {last.text}
-              </T>
-            )}
-            <T style={{ color: last?.kind === 'text' ? storyTextColor(bg) : '#FFFFFF', fontSize: 15, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: last?.kind === 'text' ? 0 : 4 }} numberOfLines={1} fit>
-              {g.name.split(' ')[0]}
-            </T>
+            <Icon name="plus" color={colors.navy} size={14} />
           </Pressable>
-        );
-      })}
+        </View>
+        <T style={{ fontFamily: fonts.bold, fontSize: 15, textAlign: 'center' }} numberOfLines={1} fit>
+          {t('yourStory')}
+        </T>
+      </Pressable>
+      {others.map((g) => (
+        <Pressable
+          key={g.uid}
+          accessibilityRole="button"
+          accessibilityLabel={`Story from ${g.name}${g.seen ? '' : ', new'}`}
+          onPress={() => router.push({ pathname: '/story/[uid]', params: { uid: g.uid } })}
+          style={{ width: 84, alignItems: 'center', gap: 6 }}
+        >
+          <View style={{ width: R + 8, height: R + 8, borderRadius: (R + 8) / 2, borderWidth: 3, borderColor: g.seen ? colors.soft : colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+            <Avatar name={g.name} size={R} rounded={999} uri={people[g.uid]?.photoURL} />
+          </View>
+          <T style={{ fontSize: 15, fontFamily: fonts.bold, textAlign: 'center' }} numberOfLines={1} fit>
+            {g.name.split(' ')[0]}
+          </T>
+        </Pressable>
+      ))}
     </ScrollView>
   );
 }
