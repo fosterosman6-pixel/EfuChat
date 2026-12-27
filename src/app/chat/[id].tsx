@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AudioContent, ContactContent, FileContent, LocationContent, MoneyContent, PhotoContent, VideoContent, VoiceContent } from '../../components/MediaBubble';
 import { Avatar, Header, Icon, IconButton, T, ScaledTextInput } from '../../components/ui';
+import { ReadTicks } from '../../components/ReadTicks';
 import {
   chatTitle,
   deleteForEveryone,
@@ -1025,7 +1026,7 @@ function MessageInfo({ chat, msg, me, onClose }: { chat: Chat; msg: Message; me:
         <T style={{ fontFamily: fonts.bold }} numberOfLines={1}>{r.name}</T>
         <T style={{ fontSize: 13, color: colors.muted }}>{r.read ? (r.at ? `Read ${when(r.at)}` : 'Read') : 'Not read yet'}</T>
       </View>
-      {r.read && <T style={{ color: colors.lime600, fontFamily: fonts.extrabold }}>✓✓</T>}
+      {r.read && <ReadTicks read color={colors.lime600} />}
     </Pressable>
   );
   return (

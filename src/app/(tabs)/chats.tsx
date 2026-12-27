@@ -8,6 +8,7 @@ import { useRefresh } from '../../lib/useRefresh';
 import { Wordmark } from '../../components/Logo';
 import { StoriesRow } from '../../components/StoriesRow';
 import { Avatar, Chip, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
+import { ReadTicks } from '../../components/ReadTicks';
 import { dialog } from '../../components/Dialog';
 import { chatTitle, setMuted, shortTime, subscribeChats, whoIsTyping } from '../../lib/chats';
 import { useLang } from '../../lib/i18n';
@@ -223,8 +224,8 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
           <T style={{ fontSize: 15, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {!typing.length && fromMe && <ReadTicks read={read} />}
           <T style={{ flex: 1, fontSize: 15, color: typing.length ? colors.lime600 : colors.muted, fontFamily: typing.length ? fonts.bold : fonts.regular }} numberOfLines={1}>
-            {!typing.length && fromMe && <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: read ? '#22C55E' : colors.muted }}>{read ? '✓✓ ' : '✓ '}</T>}
             {!typing.length && !!sender && <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.ink }}>{sender}</T>}
             {text}
           </T>
