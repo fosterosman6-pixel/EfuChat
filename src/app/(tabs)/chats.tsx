@@ -160,7 +160,7 @@ function Section({ label, icon }: { label: string; icon?: 'pin' }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2 }}>
       {icon && <Icon name={icon} color={colors.muted} size={15} />}
-      <T style={{ fontSize: 14, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>{label}</T>
+      <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4 }}>{label}</T>
     </View>
   );
 }
@@ -210,16 +210,16 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
       <View style={{ flex: 1, minWidth: 0, gap: 4, paddingVertical: 14, paddingRight: 14, borderBottomWidth: 1, borderColor: colors.surface100 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-            <T style={{ fontFamily: fonts.bold, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>
+            <T style={{ fontFamily: fonts.display, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>
               {title}
             </T>
             {group && (
               <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface100 }}>
-                <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.muted }}>Group</T>
+                <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.muted }}>Group</T>
               </View>
             )}
           </View>
-          <T style={{ fontSize: 13, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
+          <T style={{ fontSize: 15, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T style={{ flex: 1, fontSize: 15, color: typing.length ? colors.lime600 : colors.muted, fontFamily: typing.length ? fonts.bold : fonts.regular }} numberOfLines={1}>
@@ -231,7 +231,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
           {muted && <Icon name="bell" color={colors.muted} size={16} />}
           {unread > 0 && (
             <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 999, backgroundColor: muted ? colors.soft : colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.navy }}>{unread > 99 ? '99+' : String(unread)}</T>
+              <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.navy }}>{unread > 99 ? '99+' : String(unread)}</T>
             </View>
           )}
         </View>

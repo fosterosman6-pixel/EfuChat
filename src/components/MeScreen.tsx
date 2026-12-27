@@ -219,7 +219,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         <Card>
           <Row left={<Tile name="logout" bg={colors.dangerTint} fg={colors.danger} />} title="Sign out" danger onPress={confirmSignOut} last />
         </Card>
-        <T style={{ textAlign: 'center', color: colors.muted, fontSize: 14, marginTop: 14 }}>
+        <T style={{ textAlign: 'center', color: colors.muted, fontSize: 15, marginTop: 14 }}>
           {`EfuChat · version ${Constants.expoConfig?.version ?? ''} (${(process.env.EXPO_PUBLIC_BUILD ?? 'dev').slice(0, 7)})`}
         </T>
       </ScrollView>
@@ -238,7 +238,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
       <Modal visible={tsOpen} transparent animationType="slide" onRequestClose={() => setTsOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.45)' }} onPress={() => setTsOpen(false)} accessibilityLabel="Close" />
         <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 32, gap: 16 }}>
-          <T style={{ fontFamily: fonts.bold, fontSize: 18 }}>Text size</T>
+          <T style={{ fontFamily: fonts.display, fontSize: 18 }}>Text size</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {(['normal', 'large', 'xl'] as const).map((s) => {
               const on = textSize === s;
@@ -260,7 +260,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
               );
             })}
           </View>
-          <T style={{ fontSize: 14, color: colors.muted }}>Your phone's own font size setting still applies on top.</T>
+          <T style={{ fontSize: 15, color: colors.muted }}>Your phone's own font size setting still applies on top.</T>
         </View>
       </Modal>
     </View>
@@ -283,11 +283,11 @@ function Quick({ icon, title, sub, badge, onPress }: { icon: 'wallet' | 'store' 
           <T style={{ fontFamily: fonts.display, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{title}</T>
           {!!badge && (
             <View style={{ paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.danger }}>
-              <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
+              <T style={{ color: '#FFFFFF', fontSize: 15, fontFamily: fonts.extrabold }}>{badge}</T>
             </View>
           )}
         </View>
-        <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={2}>{sub}</T>
+        <T style={{ fontSize: 15, color: colors.muted }} numberOfLines={2}>{sub}</T>
       </View>
     </Pressable>
   );

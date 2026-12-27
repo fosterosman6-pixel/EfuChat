@@ -190,7 +190,7 @@ export default function Market() {
                       <View style={{ height: 130, backgroundColor: colors.lime100 }}>
                         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
                         <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.navy }}>
-                          <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.lime }}>Featured</T>
+                          <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.lime }}>Featured</T>
                         </View>
                       </View>
                       <View style={{ padding: 12, gap: 4 }}>
@@ -198,7 +198,7 @@ export default function Market() {
                         <T style={{ fontSize: 16, fontFamily: fonts.bold }} numberOfLines={2}>{l.title}</T>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                           <Icon name="pin" color={colors.muted} size={13} />
-                          <T style={{ fontSize: 14, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>{l.town}</T>
+                          <T style={{ fontSize: 15, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>{l.town}</T>
                         </View>
                       </View>
                     </Pressable>
@@ -221,7 +221,7 @@ export default function Market() {
               <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="bag" color={colors.navy} size={40} />
               </View>
-              <T style={{ fontFamily: fonts.bold, fontSize: 17, textAlign: 'center' }}>
+              <T style={{ fontFamily: fonts.display, fontSize: 17, textAlign: 'center' }}>
                 {q || activeFilters ? 'Nothing matches' : everywhere ? 'Nothing for sale yet' : `Nothing for sale in ${town} yet`}
               </T>
               <T style={{ color: colors.muted, textAlign: 'center' }}>
@@ -327,7 +327,7 @@ export default function Market() {
 }
 
 function Label({ children }: { children: string }) {
-  return <T style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4, marginBottom: -4 }}>{children}</T>;
+  return <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.muted, letterSpacing: 0.4, marginBottom: -4 }}>{children}</T>;
 }
 
 function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -338,7 +338,7 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       onPress={onPress}
       style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
     >
-      <T style={{ fontFamily: fonts.bold, fontSize: 14, color: on ? '#FFFFFF' : colors.ink }}>{label}</T>
+      <T style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#FFFFFF' : colors.ink }}>{label}</T>
     </Pressable>
   );
 }
@@ -375,11 +375,11 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
         <View style={{ position: 'absolute', top: 8, left: 8, gap: 4, alignItems: 'flex-start' }}>
           <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.lime }}>
-            <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.navy }}>{CONDITION_LABEL[l.condition]}</T>
+            <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.navy }}>{CONDITION_LABEL[l.condition]}</T>
           </View>
           {sale && (
             <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.navy }}>
-              <T style={{ fontSize: 13, fontFamily: fonts.extrabold, color: colors.lime }}>{`-${pctOff(l)}%`}</T>
+              <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.lime }}>{`-${pctOff(l)}%`}</T>
             </View>
           )}
         </View>
@@ -395,28 +395,28 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
         {l.matolaDelivery && (
           <View style={{ position: 'absolute', bottom: 8, left: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(10,34,83,0.82)' }}>
             <Icon name="truck" color={colors.lime} size={13} />
-            <T style={{ fontSize: 13, fontFamily: fonts.bold, color: '#FFFFFF' }}>Delivery</T>
+            <T style={{ fontSize: 15, fontFamily: fonts.bold, color: '#FFFFFF' }}>Delivery</T>
           </View>
         )}
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
-          {sale && <T style={{ fontSize: 14, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
+          {sale && <T style={{ fontSize: 15, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         </View>
         <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>
           {l.title}
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Icon name="pin" color={colors.muted} size={13} />
-          <T style={{ fontSize: 14, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
+          <T style={{ fontSize: 15, color: colors.muted, flexShrink: 1 }} numberOfLines={1}>
             {`${l.town}${l.createdAt ? ` · ${ago(l.createdAt)}` : ''}`}
           </T>
         </View>
-        {left > 1 && left <= 5 && <T style={{ fontSize: 14, fontFamily: fonts.bold, color: colors.danger }}>{`${left} left`}</T>}
+        {left > 1 && left <= 5 && <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.danger }}>{`${left} left`}</T>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <Avatar name={l.seller.name} size={26} rounded={999} uri={sellerPhoto} />
-          <T style={{ flex: 1, fontSize: 14, color: colors.muted }} numberOfLines={1}>{l.seller.name}</T>
+          <T style={{ flex: 1, fontSize: 15, color: colors.muted }} numberOfLines={1}>{l.seller.name}</T>
         </View>
       </View>
     </Pressable>
