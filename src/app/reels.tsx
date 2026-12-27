@@ -1,7 +1,8 @@
+import { TabBar } from '../components/TabBar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
 import { Icon, IconButton, T } from '../components/ui';
@@ -98,7 +99,7 @@ function ReelsFeed() {
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
       <Fade top />
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
-        <IconButton name="back" label="Back" onPress={() => router.back()} />
+        <View style={{ width: 44 }} />
         <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
           {([['all', 'For you'], ['following', 'Following']] as const).map(([id, label]) => {
             const on = tab === id;
@@ -110,7 +111,15 @@ function ReelsFeed() {
             );
           })}
         </View>
+        <IconButton name="search" label="Search" onPress={() => router.push('/explore')} />
         <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
+      </View>
+      {/* The bottom bar floats over the video, with Reels lit. */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <TabBar
+          state={{ index: 1, routes: [{ key: 'home', name: 'home' }, { key: 'reels', name: 'reels' }, { key: 'chats', name: 'chats' }, { key: 'market', name: 'market' }, { key: 'me', name: 'me' }] }}
+          onTab={(key) => router.replace(`/${key}` as never)}
+        />
       </View>
       {commentsFor && <CommentsSheet post={commentsFor} onClose={() => setCommentsFor(null)} />}
     </View>
@@ -194,6 +203,13 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   }
   const mine = post.uid === me;
   const isFollowing = following.includes(post.uid);
+  const [saved, setSaved] = useState(false);
+  const spin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 6000, easing: Easing.linear, useNativeDriver: true }));
+    if (playing) loop.start();
+    return () => loop.stop();
+  }, [playing, spin]);
   const long = (post.text ?? '').length > 90;
 
   return (
@@ -230,6 +246,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         {!mine && (
           <Side icon="wallet" label="Tip" a11y={`Send ${post.author.name} a tip`} onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your reel' } })} />
         )}
+        <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
         <Side
           icon="share"
           label="Share"
@@ -262,6 +279,12 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
             {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'less' : 'more'}</T>}
           </Pressable>
         )}
+      </View>
+      {/* Spinning music disc with the creator's photo. */}
+      <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: insets.bottom + 100, width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.lime, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+          <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
+        </Animated.View>
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />

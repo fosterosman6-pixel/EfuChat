@@ -75,10 +75,13 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
             </Pressable>
           );
           // Spec order: Home | Reels | + | Chat | Market | Me. Reels opens the full-screen reels page; + opens Create.
+          const reelsOn = state.routes[state.index]?.name === 'reels';
           const reelsItem = (
-            <Pressable key="reels" accessibilityRole="button" accessibilityLabel="Reels" onPress={() => router.push('/reels')} style={styles.slot}>
-              <Icon name="reels" color={colors.soft} size={28} />
-              <Text maxFontSizeMultiplier={1.4} style={{ color: colors.soft, fontSize: 14, fontFamily: fonts.semibold }}>Reels</Text>
+            <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push('/reels'))} style={styles.slot}>
+              <View style={reelsOn ? styles.activeIcon : undefined}>
+                <Icon name="reels" color={reelsOn ? colors.navy : colors.soft} size={28} />
+              </View>
+              <Text maxFontSizeMultiplier={1.4} style={{ color: reelsOn ? '#FFFFFF' : colors.soft, fontSize: 14, fontFamily: reelsOn ? fonts.extrabold : fonts.semibold }}>Reels</Text>
             </Pressable>
           );
           const plusItem = (
