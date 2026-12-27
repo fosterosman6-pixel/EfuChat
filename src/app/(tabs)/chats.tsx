@@ -75,7 +75,7 @@ export default function Chats() {
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
-            <Wordmark size={24} />
+            <Wordmark size={28} />
           </View>
           <IconButton name="qr" label="Scan a QR code" onPress={() => router.push('/scan')} />
           <IconButton name="plus" label={t('newChat')} onPress={() => router.push('/new-chat')} />

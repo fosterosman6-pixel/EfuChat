@@ -152,7 +152,7 @@ export default function Market() {
                         accessibilityLabel={c.label}
                         accessibilityState={{ selected: on }}
                         onPress={() => setCat(c.id)}
-                        style={{ width: '23.5%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                        style={{ width: '24%', minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
                       >
                         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : TILE_COLOURS[i % TILE_COLOURS.length] }}>
                           <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />

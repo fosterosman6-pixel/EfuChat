@@ -92,7 +92,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tab ? 14 : 0, paddingRight: 6 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
-          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Me</T>
+          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Me</T>
           <IconButton name="qr" label="My QR code" onPress={() => router.push({ pathname: '/scan', params: { tab: 'mine' } })} />
         </View>
       </View>
@@ -104,7 +104,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
               <Avatar name={profile?.name ?? 'Me'} size={66} rounded={999} uri={profile?.photoURL} />
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ fontSize: 21, fontFamily: fonts.extrabold }} numberOfLines={1}>
+              <T style={{ fontSize: 24, fontFamily: fonts.displayXb }} numberOfLines={1}>
                 {profile?.name}
               </T>
               <T style={{ color: colors.muted, fontSize: 15 }} numberOfLines={1}>
@@ -121,17 +121,17 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
           <View style={{ flexDirection: 'row', justifyContent: 'space-around', borderTopWidth: 1, borderColor: colors.surface100, paddingTop: 10 }}>
             {([['Posts', counts.posts], ['Reels', counts.reels], ['Followers', counts.followers], ['Following', counts.following]] as [string, number][]).map(([k, n]) => (
               <View key={k} style={{ alignItems: 'center' }}>
-                <T style={{ fontSize: 20, fontFamily: fonts.extrabold }}>{n.toLocaleString('en-US')}</T>
-                <T style={{ color: colors.muted, fontSize: 14 }}>{k}</T>
+                <T style={{ fontSize: 22, fontFamily: fonts.display }}>{n.toLocaleString('en-US')}</T>
+                <T style={{ color: colors.muted, fontSize: 15 }}>{k}</T>
               </View>
             ))}
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable accessibilityRole="button" onPress={() => me && router.push({ pathname: '/profile/[uid]', params: { uid: me } })} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontFamily: fonts.extrabold, color: colors.navy, fontSize: 16 }} fit numberOfLines={1}>View my profile</T>
+              <T style={{ fontFamily: fonts.display, color: colors.navy, fontSize: 17 }} fit numberOfLines={1}>View my profile</T>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={{ flex: 1, minHeight: 46, borderRadius: 12, backgroundColor: colors.surface100, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontFamily: fonts.extrabold, fontSize: 16 }} fit numberOfLines={1}>Edit profile</T>
+              <T style={{ fontFamily: fonts.display, fontSize: 17 }} fit numberOfLines={1}>Edit profile</T>
             </Pressable>
           </View>
         </View>
@@ -278,14 +278,14 @@ function Quick({ icon, title, sub, badge, onPress }: { icon: 'wallet' | 'store' 
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T style={{ fontFamily: fonts.extrabold, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{title}</T>
+          <T style={{ fontFamily: fonts.display, fontSize: 18, flexShrink: 1 }} numberOfLines={1}>{title}</T>
           {!!badge && (
             <View style={{ paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.danger }}>
               <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
             </View>
           )}
         </View>
-        <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={1}>{sub}</T>
+        <T style={{ fontSize: 15, color: colors.muted }} numberOfLines={1}>{sub}</T>
       </View>
     </Pressable>
   );
