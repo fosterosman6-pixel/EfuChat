@@ -53,12 +53,12 @@ export default function Home() {
           <IconButton name="search" label="Search posts, people and topics" onPress={() => router.push('/explore')} />
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
         </View>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {(['For you', 'Following', 'Reels', 'Marketplace'] as const).map((f) => {
             const on = (f === 'For you' || f === 'Following') && f === feed;
             return (
-              <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => (f === 'Reels' ? router.push('/reels') : f === 'Marketplace' ? router.push('/market') : setFeed(f))} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }}>
-                <T numberOfLines={1} fit style={{ fontSize: 17, fontFamily: on ? fonts.displayXb : fonts.displaySemi, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
+              <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => (f === 'Reels' ? router.push('/reels') : f === 'Marketplace' ? router.push('/market') : setFeed(f))} style={{ paddingHorizontal: 6, alignItems: 'center', paddingTop: 10 }}>
+                <T numberOfLines={1} style={{ fontSize: 16, fontFamily: on ? fonts.displayXb : fonts.displaySemi, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
                   {f}
                 </T>
                 <View style={{ alignSelf: 'stretch', height: 3, backgroundColor: on ? colors.lime : 'transparent' }} />
