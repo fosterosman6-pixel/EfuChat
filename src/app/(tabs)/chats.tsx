@@ -213,11 +213,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
             <T style={{ fontFamily: fonts.display, fontSize: 17, flexShrink: 1 }} numberOfLines={1}>
               {title}
             </T>
-            {group && (
-              <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.surface100 }}>
-                <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: colors.muted }}>Group</T>
-              </View>
-            )}
+
           </View>
           <T style={{ fontSize: 15, color: unread ? colors.lime600 : colors.muted, fontFamily: unread ? fonts.extrabold : fonts.regular }}>{shortTime(chat.updatedAt ?? null)}</T>
         </View>

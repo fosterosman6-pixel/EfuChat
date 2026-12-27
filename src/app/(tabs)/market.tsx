@@ -21,7 +21,6 @@ const NO_FILTERS: Filters = { min: '', max: '', condition: 'any', delivery: fals
 const TOWN_KEY = 'efuchat.marketTown';
 const ANYWHERE = 'Anywhere in Malawi';
 // Category tile colours (same palette as the approved mockup)
-const TILE_COLOURS = ['#F59E0B', '#8B5CF6', '#0EA5E9', '#10B981', '#84CC16', '#EC4899', '#64748B', '#1E40AF', '#0A2253', '#A6D41C'];
 
 export default function Market() {
   const barScroll = useBarScroll();
@@ -160,7 +159,7 @@ export default function Market() {
                         onPress={() => setCat(c.id)}
                         style={{ width: catTileW, minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
                       >
-                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : TILE_COLOURS[i % TILE_COLOURS.length] }}>
+                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : colors.greyTint }}>
                           <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />
                         </View>
                         <T numberOfLines={1} style={{ fontSize: 15, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
