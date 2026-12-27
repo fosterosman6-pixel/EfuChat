@@ -19,6 +19,8 @@ type Filters = { min: string; max: string; condition: 'any' | 'new' | 'used'; de
 const NO_FILTERS: Filters = { min: '', max: '', condition: 'any', delivery: false, deals: false };
 const TOWN_KEY = 'efuchat.marketTown';
 const ANYWHERE = 'Anywhere in Malawi';
+// Category tile colours (same palette as the approved mockup)
+const TILE_COLOURS = ['#F59E0B', '#8B5CF6', '#0EA5E9', '#10B981', '#84CC16', '#EC4899', '#64748B', '#1E40AF', '#0A2253', '#A6D41C'];
 
 export default function Market() {
   const { profile } = useSession();
@@ -85,7 +87,7 @@ export default function Market() {
     <View style={{ flex: 1 }}>
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
-          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Market</T>
+          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Market</T>
           <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
           <IconButton name="store" label="My shop" onPress={() => router.push('/my-shop')} />
         </View>
@@ -138,14 +140,32 @@ export default function Market() {
                 />
                 <Tool icon="tag" label={dealCount ? `Deals · ${dealCount}` : 'Deals'} on={filters.deals} onPress={() => setFilters({ ...filters, deals: !filters.deals })} />
               </ScrollView>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-                {CATEGORIES.map((c) => (
-                  <Tool key={c.id} icon={c.icon} label={c.label} on={cat === c.id} onPress={() => setCat(c.id)} />
-                ))}
-              </ScrollView>
+              <View style={{ paddingHorizontal: 12, gap: 10 }}>
+                <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {CATEGORIES.map((c, i) => {
+                    const on = cat === c.id;
+                    return (
+                      <Pressable
+                        key={c.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={c.label}
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setCat(c.id)}
+                        style={{ width: '23.5%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                      >
+                        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : TILE_COLOURS[i % TILE_COLOURS.length] }}>
+                          <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />
+                        </View>
+                        <T numberOfLines={1} style={{ fontSize: 15, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
             <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
-              <T style={{ fontSize: 16, fontFamily: fonts.extrabold }}>
+              <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
                 {items === null
                   ? 'Loading…'
                   : `${everywhere ? "Today's picks" : `In ${town}`} · ${shown.length} ${shown.length === 1 ? 'item' : 'items'}${sort !== 'newest' ? ` · ${sortLabel.toLowerCase()}` : ''}`}
@@ -292,7 +312,7 @@ function Tool({ icon, label, on, strong, a11y, onPress }: { icon: IconName; labe
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, backgroundColor: strong ? colors.lime : on ? colors.navy : colors.surface100 }}
     >
       <Icon name={icon} color={strong ? colors.navy : on ? colors.lime : colors.navy} size={18} />
-      <T style={{ fontFamily: fonts.bold, fontSize: 15, color: dark && !strong ? '#FFFFFF' : colors.ink }} numberOfLines={1}>
+      <T style={{ fontFamily: fonts.bold, fontSize: 16, color: dark && !strong ? '#FFFFFF' : colors.ink }} numberOfLines={1}>
         {label}
       </T>
     </Pressable>

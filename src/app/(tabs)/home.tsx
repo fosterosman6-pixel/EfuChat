@@ -58,7 +58,7 @@ export default function Home() {
             const on = f === feed;
             return (
               <Pressable key={f} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setFeed(f)} style={{ flex: 1, alignItems: 'center', paddingTop: 10 }}>
-                <T numberOfLines={1} fit style={{ fontSize: 17, fontFamily: on ? fonts.extrabold : fonts.semibold, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
+                <T numberOfLines={1} fit style={{ fontSize: 17, fontFamily: on ? fonts.displayXb : fonts.displaySemi, color: on ? '#FFFFFF' : colors.soft, paddingBottom: 8 }}>
                   {f}
                 </T>
                 <View style={{ alignSelf: 'stretch', height: 3, backgroundColor: on ? colors.lime : 'transparent' }} />
@@ -126,7 +126,7 @@ function Quick({ icon, label, onPress }: { icon: 'edit' | 'video' | 'store'; lab
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46 }}>
       <Icon name={icon} color={icon === 'video' ? colors.danger : icon === 'store' ? colors.lime600 : colors.navy700} size={20} />
-      <T style={{ fontSize: 15, fontFamily: fonts.bold }}>{label}</T>
+      <T style={{ fontSize: 17, fontFamily: fonts.display }}>{label}</T>
     </Pressable>
   );
 }

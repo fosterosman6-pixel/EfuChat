@@ -1,4 +1,9 @@
 import {
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
+import {
   OpenSans_400Regular,
   OpenSans_600SemiBold,
   OpenSans_700Bold,
@@ -25,7 +30,7 @@ import { CallSessionProvider, useCallSession } from '../lib/callSession';
 import { OngoingCallBar } from '../components/OngoingCallBar';
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, OpenSans_800ExtraBold });
+  const [loaded] = useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, OpenSans_800ExtraBold, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.navy }} />;
 
   return (

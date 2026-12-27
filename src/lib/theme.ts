@@ -22,6 +22,10 @@ export const fonts = {
   semibold: 'OpenSans_600SemiBold',
   bold: 'OpenSans_700Bold',
   extrabold: 'OpenSans_800ExtraBold',
+  // Headings (option B): Plus Jakarta Sans
+  displaySemi: 'PlusJakartaSans_600SemiBold',
+  display: 'PlusJakartaSans_700Bold',
+  displayXb: 'PlusJakartaSans_800ExtraBold',
 } as const;
 
 export const radius = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 } as const;
