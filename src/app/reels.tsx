@@ -267,7 +267,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         />
       </View>
 
-      <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 24, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 80, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T style={{ color: '#FFFFFF', fontSize: 16, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
@@ -289,7 +289,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
             <T style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 21 }} numberOfLines={more ? 12 : 2}>
               {post.text}
             </T>
-            {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'less' : 'more'}</T>}
+            {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'See less' : 'See more'}</T>}
           </Pressable>
         )}
       </View>
@@ -299,6 +299,10 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
         </Animated.View>
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Search EfuChat" onPress={() => router.push('/explore')} style={{ position: 'absolute', left: 16, right: 80, bottom: barSpace + 20, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.92)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 }}>
+        <Icon name="search" color={colors.muted} size={20} />
+        <T style={{ color: colors.muted, fontSize: 15 }}>Search EfuChat</T>
+      </Pressable>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace + 8, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
