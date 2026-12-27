@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
 import { useLang, StringKey } from '../lib/i18n';
 import { colors, fonts } from '../lib/theme';
 import { Icon } from './ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { showBar, useBarHidden } from '../lib/barVisibility';
 import { subscribeChats } from '../lib/chats';
 import { subscribeOrders } from '../lib/orders';
 import { useSession } from '../lib/session';
@@ -27,7 +28,20 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   const [newOrders, setNewOrders] = useState(0);
   useEffect(() => (user ? subscribeOrders(user.uid, 'seller', (o) => setNewOrders((o ?? []).filter((x) => x.status === 'new').length)) : undefined), [user]);
 
+  // Hidden while the person scrolls up; shown again when they scroll down (see lib/barVisibility).
+  const hidden = useBarHidden();
+  const progress = useRef(new Animated.Value(1)).current;
+  const [barH, setBarH] = useState(0);
+  useEffect(() => {
+    Animated.timing(progress, { toValue: hidden ? 0 : 1, duration: 200, useNativeDriver: false }).start();
+  }, [hidden, progress]);
+  useEffect(() => {
+    showBar();
+  }, [state.index]);
+
   return (
+    <Animated.View style={barH ? { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, barH] }), overflow: 'hidden' } : undefined}>
+    <Animated.View onLayout={(e) => setBarH(e.nativeEvent.layout.height)} style={barH ? { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [barH, 0] }) }] } : undefined}>
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       <View style={styles.pill}>
         {state.routes.flatMap((route, i) => {
@@ -73,6 +87,8 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         })}
       </View>
     </View>
+    </Animated.View>
+    </Animated.View>
   );
 }
 

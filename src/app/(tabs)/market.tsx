@@ -1,7 +1,8 @@
+import { useBarScroll } from '../../lib/barVisibility';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, Image, Modal, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { IconName } from '../../lib/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dialog } from '../../components/Dialog';
@@ -23,6 +24,7 @@ const ANYWHERE = 'Anywhere in Malawi';
 const TILE_COLOURS = ['#F59E0B', '#8B5CF6', '#0EA5E9', '#10B981', '#84CC16', '#EC4899', '#64748B', '#1E40AF', '#0A2253', '#A6D41C'];
 
 export default function Market() {
+  const barScroll = useBarScroll();
   const { profile } = useSession();
   const insets = useSafeAreaInsets();
   const [cat, setCat] = useState<Category | 'all'>('all');
@@ -75,6 +77,9 @@ export default function Market() {
     if (sort === 'dear') list = [...list].sort((a, b) => priceNow(b) - priceNow(a));
     return list;
   }, [searched, filters, sort, town]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { width: winW } = useWindowDimensions();
+  // Three tiles per row that fill the width (12px side padding, 8px gaps), so labels such as Electronics fit.
+  const catTileW = Math.floor((winW - 24 - 16) / 3);
   const featured = useMemo(() => (items ?? []).filter((l) => inTown(l)).slice(0, 6), [items, town]); // eslint-disable-line react-hooks/exhaustive-deps
   const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
@@ -94,7 +99,7 @@ export default function Market() {
         </View>
       </View>
 
-      <FlatList
+      <FlatList onScroll={barScroll} scrollEventThrottle={16}
         data={shown}
         keyExtractor={(l) => l.id}
         numColumns={2}
@@ -153,7 +158,7 @@ export default function Market() {
                         accessibilityLabel={c.label}
                         accessibilityState={{ selected: on }}
                         onPress={() => setCat(c.id)}
-                        style={{ width: '24%', minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
+                        style={{ width: catTileW, minHeight: 96, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 18, backgroundColor: on ? colors.navy : '#FFFFFF', borderWidth: on ? 0 : 1, borderColor: colors.line }}
                       >
                         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : TILE_COLOURS[i % TILE_COLOURS.length] }}>
                           <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />

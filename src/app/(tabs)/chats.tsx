@@ -1,3 +1,4 @@
+import { useBarScroll } from '../../lib/barVisibility';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -22,6 +23,7 @@ const PIN_KEY = 'efuchat.pinnedChats';
 const MAX_PINS = 3;
 
 export default function Chats() {
+  const barScroll = useBarScroll();
   const { t } = useLang();
   const { user, profile } = useSession();
   const insets = useSafeAreaInsets();
@@ -110,7 +112,7 @@ export default function Chats() {
         </View>
       </View>
 
-      <FlatList
+      <FlatList onScroll={barScroll} scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
         data={shown}
         keyExtractor={(c) => c.id}

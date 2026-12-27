@@ -1,3 +1,4 @@
+import { useBarScroll } from '../../lib/barVisibility';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
@@ -17,6 +18,7 @@ import type { Post } from '../../lib/types';
 
 
 export default function Home() {
+  const barScroll = useBarScroll();
   const { profile } = useSession();
   const insets = useSafeAreaInsets();
   const following = useFollowing();
@@ -67,7 +69,7 @@ export default function Home() {
           })}
         </View>
       </View>
-      <FlatList
+      <FlatList onScroll={barScroll} scrollEventThrottle={16}
         data={posts ?? []}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ paddingBottom: 16, gap: 8 }}

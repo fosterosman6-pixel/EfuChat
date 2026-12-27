@@ -1,3 +1,4 @@
+import { useBarScroll } from '../lib/barVisibility';
 import { openBatterySettings, openFullScreenSettings } from '../../modules/efuchat-call-service/src';
 import { pushStatus , unregisterPush } from '../lib/push';
 import { dialog } from './Dialog';
@@ -27,6 +28,7 @@ const chev = <Icon name="chev" color={colors.muted} size={18} />;
 const CALLS_SEEN = 'efuchat.callsSeenAt';
 
 export function MeScreen({ tab = false }: { tab?: boolean }) {
+  const barScroll = useBarScroll();
   const { profile, user } = useSession();
   const { lang, setLang } = useLang();
   const { dataSaver, setDataSaver, wallpaperFor, textSize, setTextSize } = usePrefs();
@@ -97,7 +99,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView onScroll={barScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <View style={{ backgroundColor: '#FFFFFF', padding: 14, gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 999, padding: 2 }}>
@@ -271,21 +273,21 @@ function Quick({ icon, title, sub, badge, onPress }: { icon: 'wallet' | 'store' 
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${badge ? `${badge}. ` : ''}${sub}`}
       onPress={onPress}
-      style={({ pressed }) => ({ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, backgroundColor: pressed ? colors.lime100 : colors.surface100, borderRadius: 14, padding: 10 })}
+      style={({ pressed }) => ({ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, backgroundColor: pressed ? colors.lime100 : colors.surface100, borderRadius: 14, padding: 10 })}
     >
-      <View style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: colors.lime100, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={colors.navy} size={22} />
+      <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.lime100, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} color={colors.navy} size={20} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <T style={{ fontFamily: fonts.display, fontSize: 18, flexShrink: 1 }} numberOfLines={1}>{title}</T>
+          <T style={{ fontFamily: fonts.display, fontSize: 16, flexShrink: 1 }} numberOfLines={1}>{title}</T>
           {!!badge && (
             <View style={{ paddingHorizontal: 7, borderRadius: 999, backgroundColor: colors.danger }}>
               <T style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{badge}</T>
             </View>
           )}
         </View>
-        <T style={{ fontSize: 15, color: colors.muted }} numberOfLines={1}>{sub}</T>
+        <T style={{ fontSize: 14, color: colors.muted }} numberOfLines={2}>{sub}</T>
       </View>
     </Pressable>
   );
