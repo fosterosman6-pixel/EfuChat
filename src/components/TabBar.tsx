@@ -74,16 +74,22 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
               <Text maxFontSizeMultiplier={1.4} style={{ color: focused ? '#FFFFFF' : colors.soft, fontSize: 14, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
             </Pressable>
           );
-          // The + sits in the middle, after Chats; it opens Create and is not a page you can swipe to.
-          if (route.name !== 'chats') return [item];
-          return [
-            item,
+          // Spec order: Home | Reels | + | Chat | Market | Me. Reels opens the full-screen reels page; + opens Create.
+          const reelsItem = (
+            <Pressable key="reels" accessibilityRole="button" accessibilityLabel="Reels" onPress={() => router.push('/reels')} style={styles.slot}>
+              <Icon name="reels" color={colors.soft} size={28} />
+              <Text maxFontSizeMultiplier={1.4} style={{ color: colors.soft, fontSize: 14, fontFamily: fonts.semibold }}>Reels</Text>
+            </Pressable>
+          );
+          const plusItem = (
             <View key="plus" style={styles.slot}>
               <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
                 <Icon name="plus" color={colors.navy} size={28} />
               </Pressable>
-            </View>,
-          ];
+            </View>
+          );
+          if (route.name === 'home') return [item, reelsItem, plusItem];
+          return [item];
         })}
       </View>
     </View>
