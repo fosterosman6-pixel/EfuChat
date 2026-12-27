@@ -76,7 +76,8 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   const plusSlot = (
     <View key="plus" style={styles.slot}>
       <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
-        <Icon name="plus" color={colors.navy} size={26} />
+        <Icon name="plus" color={colors.navy} size={24} />
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.postLabel}>Post</Text>
       </Pressable>
     </View>
   );
@@ -110,5 +111,6 @@ const styles = StyleSheet.create({
   dot: { position: "absolute", top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
   meRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   // Raised lime circle for Create, sitting above the pill.
-  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", marginTop: -22, borderWidth: 4, borderColor: colors.navy },
+  plus: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", marginTop: -30, borderWidth: 4, borderColor: colors.navy },
+  postLabel: { fontSize: 14, fontFamily: fonts.extrabold, color: colors.navy, marginTop: -2 },
 });
