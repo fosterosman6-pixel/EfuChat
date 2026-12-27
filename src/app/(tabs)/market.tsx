@@ -92,7 +92,7 @@ export default function Market() {
     <View style={{ flex: 1 }}>
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
-          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Market</T>
+          <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.displayXb }}>Market</T>
           <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
           <IconButton name="store" label="My shop" onPress={() => router.push('/my-shop')} />
         </View>
@@ -147,7 +147,7 @@ export default function Market() {
                 <Tool icon="tag" label={dealCount ? `Deals · ${dealCount}` : 'Deals'} on={filters.deals} onPress={() => setFilters({ ...filters, deals: !filters.deals })} />
               </ScrollView>
               <View style={{ paddingHorizontal: 12, gap: 10 }}>
-                <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
+                <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingBottom: 2 }}>
                   {CATEGORIES.map((c, i) => {
                     const on = cat === c.id;
@@ -163,7 +163,7 @@ export default function Market() {
                         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.lime : colors.greyTint }}>
                           <Icon name={c.icon} color={on ? colors.navy : '#FFFFFF'} size={22} />
                         </View>
-                        <T numberOfLines={1} style={{ fontSize: 15, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
+                        <T numberOfLines={1} style={{ fontSize: 14, fontFamily: fonts.bold, color: on ? '#FFFFFF' : colors.ink }}>{c.label}</T>
                       </Pressable>
                     );
                   })}
@@ -171,7 +171,7 @@ export default function Market() {
               </View>
             </View>
                         <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
-              <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
+              <T style={{ fontSize: 16, fontFamily: fonts.display, color: colors.navy }}>
                 {items === null
                   ? 'Loading…'
                   : `${everywhere ? 'Near you in Malawi' : `In ${town}`} · ${shown.length} ${shown.length === 1 ? 'item' : 'items'}${sort !== 'newest' ? ` · ${sortLabel.toLowerCase()}` : ''}`}
@@ -318,7 +318,7 @@ function Tool({ icon, label, on, strong, text, a11y, onPress }: { icon: IconName
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: strong ? 48 : 44, paddingHorizontal: text ? 6 : 14, borderRadius: 999, backgroundColor: text ? 'transparent' : strong ? colors.lime : on ? colors.navy : colors.surface100 }}
     >
       <Icon name={icon} color={strong ? colors.navy : on ? colors.lime : colors.navy} size={18} />
-      <T style={{ fontFamily: fonts.bold, fontSize: 16, color: dark && !strong ? '#FFFFFF' : colors.ink }} numberOfLines={1}>
+      <T style={{ fontFamily: fonts.bold, fontSize: 15, color: dark && !strong ? '#FFFFFF' : colors.ink }} numberOfLines={1}>
         {label}
       </T>
     </Pressable>
@@ -365,7 +365,7 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <T style={{ fontSize: 17, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
+          <T style={{ fontSize: 16, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
           {sale && <T style={{ fontSize: 15, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         </View>
         <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>
