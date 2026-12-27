@@ -110,7 +110,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
                 {profile?.name}
               </T>
               <T style={{ color: colors.muted, fontSize: 15 }} numberOfLines={1}>
-                {[user?.phoneNumber, profile?.about].filter(Boolean).join(' · ')}
+                {profile?.about ?? ''}
               </T>
               {!!profile?.town && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
@@ -150,7 +150,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
           <Quick icon="phone" title="Calls" badge={missed ? String(missed) : undefined} sub={missed ? `${missed} missed ${missed === 1 ? 'call' : 'calls'}` : 'Voice and video calls'} onPress={openCalls} />
         </View>
 
-        <SectionLabel>YOU</SectionLabel>
+        
         <Card>
           <Row left={<Tile name="lock" bg={colors.lime100} fg={colors.navy} />} title="Privacy and security" subtitle="Last seen, read ticks, calls, app lock, encryption PIN" right={chev} onPress={() => router.push('/privacy')} last />
         </Card>
