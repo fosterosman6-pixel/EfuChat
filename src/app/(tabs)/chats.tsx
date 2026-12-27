@@ -16,6 +16,7 @@ import { canSeePresence, ticksOn } from '../../lib/profile';
 import { usePeople } from '../../lib/usePeople';
 import { useSession } from '../../lib/session';
 import { colors, fonts } from '../../lib/theme';
+import { SkeletonBlock } from '../../components/Skeleton';
 import type { Chat, UserProfile } from '../../lib/types';
 
 type Filter = 'all' | 'unread' | 'groups' | 'people';
@@ -28,6 +29,7 @@ export default function Chats() {
   const { user, profile } = useSession();
   const insets = useSafeAreaInsets();
   const [chats, setChats] = useState<Chat[]>([]);
+  const [ready, setReady] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [loadError, setLoadError] = useState('');
   const [q, setQ] = useState('');
@@ -48,6 +50,7 @@ export default function Chats() {
     setLoadError('');
     return subscribeChats(user.uid, (c) => {
       setChats(c);
+      setReady(true);
       setLoadError('');
     }, setLoadError);
   }, [user, key]);
@@ -119,7 +122,9 @@ export default function Chats() {
         style={{ backgroundColor: '#FFFFFF' }}
         contentContainerStyle={{ paddingBottom: 110 }}
         ListEmptyComponent={
-          q.trim() ? (
+          !ready && !loadError ? (
+            <View style={{ paddingTop: 8 }}>{[0, 1, 2, 3].map((i) => (<View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}><SkeletonBlock w={56} h={56} r={28} /><View style={{ flex: 1, gap: 8 }}><SkeletonBlock w="60%" h={14} /><SkeletonBlock w="85%" h={12} /></View></View>))}</View>
+          ) : q.trim() ? (
             <View style={{ alignItems: 'center', gap: 12, marginTop: 40, paddingHorizontal: 24 }}>
               <T style={{ textAlign: 'center', color: colors.muted }}>{`No chats match “${q.trim()}”.`}</T>
               <Pressable accessibilityRole="button" onPress={() => router.push('/new-chat')} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 999, backgroundColor: colors.lime }}>
