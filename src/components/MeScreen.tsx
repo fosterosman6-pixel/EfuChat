@@ -106,9 +106,12 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
               <Avatar name={profile?.name ?? 'Me'} size={66} rounded={999} uri={profile?.photoURL} />
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ fontSize: 24, fontFamily: fonts.displayXb }} numberOfLines={1}>
-                {profile?.name}
-              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <T style={{ fontSize: 24, fontFamily: fonts.displayXb, flexShrink: 1 }} numberOfLines={1}>
+                  {profile?.name}
+                </T>
+                {profile?.verified && <Icon name="verified" color={colors.lime600} size={20} />}
+              </View>
               <T style={{ color: colors.muted, fontSize: 15 }} numberOfLines={1}>
                 {profile?.about ?? ''}
               </T>
