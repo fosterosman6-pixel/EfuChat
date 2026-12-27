@@ -309,8 +309,8 @@ function ReelPreview({ post, flat }: { post: Post; flat?: boolean }) {
       style={{ height: flat ? 340 : 300, borderRadius: flat ? 0 : 16, marginHorizontal: flat ? -12 : 0, overflow: 'hidden', backgroundColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}
     >
       {cover ? <Image source={{ uri: cover }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : cover === undefined ? <ActivityIndicator color={colors.lime} /> : null}
-      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(10,34,83,0.7)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' }}>
-        <Icon name="play" color="#FFFFFF" size={34} />
+      <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+        <Icon name="play" color={colors.navy} size={34} />
       </View>
       <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.lime }}>
         <Icon name="video" color={colors.navy} size={15} />
@@ -404,8 +404,8 @@ function PostVideo({ path, flat }: { path: string; flat?: boolean }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Play video" disabled={!url} onPress={() => setPlaying(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           {!!cover && <Image source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="contain" />}
           {url ? (
-            <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="play" color="#FFFFFF" size={34} />
+            <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#FFFFFF', shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
+              <Icon name="play" color={colors.navy} size={34} />
             </View>
           ) : (
             <ActivityIndicator color={colors.lime} />
