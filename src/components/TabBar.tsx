@@ -78,13 +78,12 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
         <Icon name="plus" color={colors.navy} size={26} />
       </Pressable>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.postLabel}>Post</Text>
     </View>
   );
 
   return (
     <View style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) + 10 }]}>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) }]}>
         <View style={styles.pill}>
           {state.routes.flatMap((route, i) => {
             if (route.name === "home") return [slotFor(route.key, "home", i), reelsSlot, plusSlot];
@@ -105,7 +104,6 @@ const styles = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", height: 80 },
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 80 },
   label: { fontSize: 14, fontFamily: fonts.semibold },
-  postLabel: { fontSize: 14, fontFamily: fonts.bold, color: "#FFFFFF", marginTop: 6 },
   activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime, marginTop: -2 },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
