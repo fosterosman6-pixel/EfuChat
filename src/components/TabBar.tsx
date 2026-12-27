@@ -46,11 +46,11 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       >
         {name === "me" ? (
           <View style={[styles.meRing, focused && { borderColor: colors.lime }]}>
-            <UserAvatar uid={user?.uid} name={user?.displayName ?? "Me"} size={22} />
+            <UserAvatar uid={user?.uid} name={user?.displayName ?? "Me"} size={26} />
           </View>
         ) : (
           <View>
-            <Icon name={tab.icon} color={col} size={24} />
+            <Icon name={tab.icon} color={col} size={28} />
             {name === "chats" && unread > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{unread > 99 ? "99+" : unread}</Text>
@@ -62,15 +62,15 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }]}>
           {name === "me" ? "Me" : name === "chats" ? "Chat" : t(tab.label as StringKey)}
         </Text>
-        {focused && <View style={styles.activeDot} />}
+        {focused && <View style={styles.activeLine} />}
       </Pressable>
     );
   };
   const reelsSlot = (
     <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push("/reels"))} style={styles.slot}>
-      <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={24} />
+      <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
-      {reelsOn && <View style={styles.activeDot} />}
+      {reelsOn && <View style={styles.activeLine} />}
     </Pressable>
   );
   const plusSlot = (
@@ -78,6 +78,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
         <Icon name="plus" color={colors.navy} size={26} />
       </Pressable>
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={styles.postLabel}>Post</Text>
     </View>
   );
 
@@ -101,14 +102,15 @@ const styles = StyleSheet.create({
   // Transparent strip: the floating pill sits over the content, which stays full height.
   bar: { backgroundColor: colors.navy, paddingTop: 0 },
   // One navy pill, 68dp tall, 12dp side margins, six equal slots.
-  pill: { flexDirection: "row", alignItems: "center", height: 68 },
-  slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, height: 68 },
-  label: { fontSize: 12, fontFamily: fonts.semibold },
-  activeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.lime, marginTop: 1 },
+  pill: { flexDirection: "row", alignItems: "center", height: 80 },
+  slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 80 },
+  label: { fontSize: 14, fontFamily: fonts.semibold },
+  postLabel: { fontSize: 14, fontFamily: fonts.bold, color: "#FFFFFF", marginTop: 6 },
+  activeLine: { position: "absolute", top: 0, left: "25%", right: "25%", height: 4, borderRadius: 2, backgroundColor: colors.lime },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
   dot: { position: "absolute", top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
-  meRing: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  meRing: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
   // Raised lime circle for Create, sitting above the pill.
   plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", marginTop: -22, borderWidth: 4, borderColor: colors.navy },
 });

@@ -152,8 +152,8 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const insets = useSafeAreaInsets();
   const { user, profile } = useSession();
   const following = useFollowing();
-  // Height of the bottom bar (68 pill + 10 padding + safe area); text and rail sit above it.
-  const barSpace = 78 + Math.max(insets.bottom, 0);
+  // Height of the bottom bar (80 pill + 10 padding + safe area); text and rail sit above it.
+  const barSpace = 90 + Math.max(insets.bottom, 0);
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [liked, setLikedState] = useState(false);
