@@ -219,7 +219,7 @@ function ChatCard({ chat, me, other, mine, pinned, onLongPress }: { chat: Chat; 
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <T style={{ flex: 1, fontSize: 15, color: typing.length ? colors.lime600 : colors.muted, fontFamily: typing.length ? fonts.bold : fonts.regular }} numberOfLines={1}>
-            {!typing.length && fromMe && <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: read ? colors.lime600 : colors.muted }}>{read ? '✓✓ ' : '✓ '}</T>}
+            {!typing.length && fromMe && <T style={{ fontSize: 15, fontFamily: fonts.extrabold, color: read ? '#22C55E' : colors.muted }}>{read ? '✓✓ ' : '✓ '}</T>}
             {!typing.length && !!sender && <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.ink }}>{sender}</T>}
             {text}
           </T>
