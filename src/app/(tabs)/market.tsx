@@ -272,7 +272,7 @@ export default function Market() {
         <View style={{ backgroundColor: colors.surface100, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 16, paddingBottom: insets.bottom + 16, gap: 14 }}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: colors.line }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <T style={{ fontFamily: fonts.extrabold, fontSize: 20 }}>Filter</T>
+            <T style={{ fontFamily: fonts.display, fontSize: 20 }}>Filter</T>
             <Pressable accessibilityRole="button" onPress={() => setDraft(NO_FILTERS)} hitSlop={10}>
               <T style={{ fontFamily: fonts.extrabold, color: colors.lime600 }}>Clear all</T>
             </Pressable>
@@ -401,7 +401,7 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <T style={{ fontSize: 17, fontFamily: fonts.extrabold, color: colors.navy }}>{mwk(priceNow(l))}</T>
+          <T style={{ fontSize: 17, fontFamily: fonts.display, color: colors.navy }}>{mwk(priceNow(l))}</T>
           {sale && <T style={{ fontSize: 15, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         </View>
         <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>
