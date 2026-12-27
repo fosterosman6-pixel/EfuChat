@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { UserAvatar } from './UserAvatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
 import { useLang, StringKey } from '../lib/i18n';
 import { colors, fonts } from '../lib/theme';
 import { Icon } from './ui';
-import { useEffect, useRef, useState } from 'react';
-import { showBar, useBarHidden } from '../lib/barVisibility';
+import { useEffect, useState } from 'react';
 import { subscribeChats } from '../lib/chats';
 import { subscribeOrders } from '../lib/orders';
 import { useSession } from '../lib/session';
@@ -19,7 +18,7 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   me: { icon: 'person', label: 'Me' },
 };
 
-/** Floating-style navy pill on a light strip along the bottom: Home · Chats · + · Market · Me (Jakob's law: home far left, profile far right, create in the middle). */
+/** Full-width navy bar: Home · Reels · + · Chat · Market · Me. Always on screen; the + is raised. */
 export function TabBar({ state, onTab }: { state: { index: number; routes: { key: string; name: string }[] }; onTab: (routeKey: string) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
@@ -29,17 +28,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   const [newOrders, setNewOrders] = useState(0);
   useEffect(() => (user ? subscribeOrders(user.uid, 'seller', (o) => setNewOrders((o ?? []).filter((x) => x.status === 'new').length)) : undefined), [user]);
 
-  // Hidden while the person scrolls up; shown again when they scroll down (see lib/barVisibility).
-  // The bar floats over the bottom of the screen and slides out, so the list above never changes size.
-  const hidden = useBarHidden();
-  const progress = useRef(new Animated.Value(1)).current;
-  const [barH, setBarH] = useState(0);
-  useEffect(() => {
-    Animated.timing(progress, { toValue: hidden ? 0 : 1, duration: 200, useNativeDriver: true }).start();
-  }, [hidden, progress]);
-  useEffect(() => {
-    showBar();
-  }, [state.index]);
+  // Always on screen: the bar does not hide while the person scrolls.
 
   const reelsOn = state.routes[state.index]?.name === "reels";
   const slotFor = (routeKey: string, name: string, i: number) => {
@@ -93,7 +82,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   );
 
   return (
-    <Animated.View pointerEvents={hidden ? "none" : "box-none"} onLayout={(e) => setBarH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom: 0, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [barH || 120, 0] }) }] }}>
+    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) + 10 }]}>
         <View style={styles.pill}>
           {state.routes.flatMap((route, i) => {
@@ -103,16 +92,16 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
           })}
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const INACTIVE = "rgba(255,255,255,0.7)";
 const styles = StyleSheet.create({
   // Transparent strip: the floating pill sits over the content, which stays full height.
-  bar: { paddingTop: 0, paddingHorizontal: 12 },
+  bar: { backgroundColor: colors.navy, paddingTop: 0 },
   // One navy pill, 68dp tall, 12dp side margins, six equal slots.
-  pill: { flexDirection: "row", alignItems: "center", height: 68, backgroundColor: colors.navy, borderRadius: 36, shadowColor: colors.navy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  pill: { flexDirection: "row", alignItems: "center", height: 68 },
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, height: 68 },
   label: { fontSize: 12, fontFamily: fonts.semibold },
   activeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.lime, marginTop: 1 },
