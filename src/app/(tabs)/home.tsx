@@ -7,6 +7,7 @@ import { Wordmark } from '../../components/Logo';
 import { PostCard } from '../../components/PostCard';
 import { ReelsStrip } from '../../components/ReelsStrip';
 import { StoryCards } from '../../components/StoriesRow';
+import { SkeletonPost } from '../../components/Skeleton';
 import { UserAvatar } from '../../components/UserAvatar';
 import { Button, Icon, IconButton, T } from '../../components/ui';
 import { setFollowing, useBlocked, useFollowing } from '../../lib/follows';
@@ -95,7 +96,7 @@ export default function Home() {
           </View>
         }
         ListEmptyComponent={
-          posts === null ? undefined : (
+          posts === null ? (<><SkeletonPost /><SkeletonPost /></>) : (
             <View style={{ gap: 8 }}>
               <View style={{ alignItems: 'center', gap: 14, paddingVertical: 32, paddingHorizontal: 24, backgroundColor: '#FFFFFF' }}>
                 <T style={{ textAlign: 'center', color: colors.muted, lineHeight: 21 }}>{empty}</T>

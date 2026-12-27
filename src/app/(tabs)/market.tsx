@@ -9,6 +9,7 @@ import { dialog } from '../../components/Dialog';
 import { Avatar, Icon, IconButton, ScaledTextInput, T } from '../../components/ui';
 import { usePeople } from '../../lib/usePeople';
 import { TownPicker } from '../../components/TownPicker';
+import { SkeletonGrid } from '../../components/Skeleton';
 import { CATEGORIES, CONDITION_LABEL, mwk, saveListing, subscribeListings, subscribeSavedIds, type Category, type Listing, itemsLeft, onSale, pctOff, priceNow } from '../../lib/market';
 import { ago } from '../../lib/posts';
 import { useSession } from '../../lib/session';
@@ -216,7 +217,7 @@ export default function Market() {
           </View>
         }
         ListEmptyComponent={
-          items === null ? undefined : (
+          items === null ? <SkeletonGrid /> : (
             <View style={{ alignItems: 'center', padding: 28, gap: 12 }}>
               <View style={{ width: 84, height: 84, borderRadius: 26, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="bag" color={colors.navy} size={40} />
