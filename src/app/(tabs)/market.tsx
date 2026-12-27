@@ -194,7 +194,7 @@ export default function Market() {
                         </View>
                       </View>
                       <View style={{ padding: 12, gap: 4 }}>
-                        <T style={{ fontSize: 19, fontFamily: fonts.display, color: colors.navy }}>{mwk(priceNow(l))}</T>
+                        <T style={{ fontSize: 19, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
                         <T style={{ fontSize: 16, fontFamily: fonts.bold }} numberOfLines={2}>{l.title}</T>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                           <Icon name="pin" color={colors.muted} size={13} />
@@ -401,7 +401,7 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <T style={{ fontSize: 17, fontFamily: fonts.display, color: colors.navy }}>{mwk(priceNow(l))}</T>
+          <T style={{ fontSize: 17, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
           {sale && <T style={{ fontSize: 15, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         </View>
         <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>

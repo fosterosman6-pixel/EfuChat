@@ -263,7 +263,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         />
       </View>
 
-      <View style={{ position: 'absolute', left: 14, right: 84, bottom: insets.bottom + 28, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 14, right: 84, bottom: insets.bottom + 100, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
@@ -294,7 +294,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
         </Animated.View>
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 84, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
     </View>
