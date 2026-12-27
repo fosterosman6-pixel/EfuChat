@@ -230,7 +230,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       </Pressable>
       <Fade height={260} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: insets.bottom + 96, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 32, backgroundColor: 'rgba(10,34,83,0.55)' }}>
+      <View style={{ position: 'absolute', right: 8, bottom: insets.bottom + 96, alignItems: 'center', gap: 20, width: 56 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
           <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
             <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
@@ -296,8 +296,8 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
 function Side({ icon, label, a11y, on, onPress }: { icon: IconName; label: string; a11y: string; on?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
-      <Icon name={icon} color={on ? colors.lime : '#FFFFFF'} size={30} />
-      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }}>{label}</T>
+      <Icon name={icon} color={icon === 'heart' && on ? '#EF4444' : on ? colors.lime : '#FFFFFF'} size={30} />
+      <T style={{ color: '#FFFFFF', fontSize: 12, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{label}</T>
     </Pressable>
   );
 }
