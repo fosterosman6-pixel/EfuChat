@@ -16,11 +16,11 @@ import { UserAvatar } from './UserAvatar';
 import { useVerifiedFlag } from '../lib/verified';
 
 /** Text with #hashtags in lime green; tapping one opens Explore for that tag. */
-export function RichText({ text, size: base = 14 }: { text: string; size?: number }) {
+export function RichText({ text, size: base = 14, lines }: { text: string; size?: number; lines?: number }) {
   const size = Math.round(base * useTextScale());
   const parts = text.split(/(#[\p{L}\p{N}_]+)/u);
   return (
-    <Text style={{ fontFamily: fonts.regular, fontSize: size, lineHeight: size * 1.45, color: colors.ink }}>
+    <Text numberOfLines={lines} style={{ fontFamily: fonts.regular, fontSize: size, lineHeight: size * 1.45, color: colors.ink }}>
       {parts.map((p, i) =>
         p.startsWith('#') ? (
           <Text
@@ -98,8 +98,14 @@ function Poll({ post, me }: { post: Post; me: string }) {
   );
 }
 
+/** A post is cut to 3 lines in the feed when it is longer than this. */
+function isLongText(t: string) {
+  return t.length > 140 || t.split('\n').length > 3;
+}
+
 export function PostCard({ post, onOpen = true, photo, following, onFollow, flat }: { post: Post; onOpen?: boolean; photo?: string | null; following?: boolean; onFollow?: () => void; /** edge to edge, like Facebook */ flat?: boolean }) {
   const [followed, setFollowed] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const authorVerified = useVerifiedFlag(post.uid, post.author.verified);
   const { user, profile } = useSession();
   const me = user?.uid ?? '';
@@ -191,7 +197,16 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
       </View>
 
       <Pressable onPress={open} accessibilityRole={onOpen ? 'button' : undefined} style={{ gap: 10 }}>
-        {post.text ? <RichText text={post.text} /> : null}
+        {post.text ? (
+          <View style={{ gap: 4 }}>
+            <RichText text={post.text} lines={expanded ? undefined : 3} />
+            {isLongText(post.text) && (
+              <Pressable accessibilityRole="button" onPress={() => setExpanded((x) => !x)} hitSlop={8}>
+                <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.muted }}>{expanded ? 'See less' : 'See more'}</T>
+              </Pressable>
+            )}
+          </View>
+        ) : null}
       </Pressable>
       {post.kind === 'poll' && post.poll && <Poll post={post} me={me} />}
       {post.kind === 'reel' && !!post.media?.[0]?.path && <ReelPreview post={post} flat={flat} />}
