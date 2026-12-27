@@ -62,7 +62,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }]}>
           {name === "me" ? "Me" : name === "chats" ? "Chat" : t(tab.label as StringKey)}
         </Text>
-        {focused && <View style={styles.activeLine} />}
+        {focused && <View style={styles.activeDot} />}
       </Pressable>
     );
   };
@@ -70,7 +70,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
     <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push("/reels"))} style={styles.slot}>
       <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
-      {reelsOn && <View style={styles.activeLine} />}
+      {reelsOn && <View style={styles.activeDot} />}
     </Pressable>
   );
   const plusSlot = (
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 80 },
   label: { fontSize: 14, fontFamily: fonts.semibold },
   postLabel: { fontSize: 14, fontFamily: fonts.bold, color: "#FFFFFF", marginTop: 6 },
-  activeLine: { position: "absolute", top: 0, left: "25%", right: "25%", height: 4, borderRadius: 2, backgroundColor: colors.lime },
+  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime, marginTop: -2 },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
   dot: { position: "absolute", top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
