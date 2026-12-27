@@ -16,7 +16,7 @@ import { UserAvatar } from './UserAvatar';
 import { useVerifiedFlag } from '../lib/verified';
 
 /** Text with #hashtags in lime green; tapping one opens Explore for that tag. */
-export function RichText({ text, size: base = 15 }: { text: string; size?: number }) {
+export function RichText({ text, size: base = 14 }: { text: string; size?: number }) {
   const size = Math.round(base * useTextScale());
   const parts = text.split(/(#[\p{L}\p{N}_]+)/u);
   return (
