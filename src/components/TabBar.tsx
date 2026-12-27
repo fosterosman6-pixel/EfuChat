@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { UserAvatar } from './UserAvatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
 import { useLang, StringKey } from '../lib/i18n';
@@ -40,80 +41,85 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
     showBar();
   }, [state.index]);
 
-  return (
-    <Animated.View pointerEvents={hidden ? 'none' : 'box-none'} onLayout={(e) => setBarH(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [barH || 120, 0] }) }] }}>
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <View style={styles.pill}>
-        {state.routes.flatMap((route, i) => {
-          const tab = TABS[route.name];
-          if (!tab) return [];
-          const focused = state.index === i;
-          const col = focused ? colors.navy : colors.soft;
-          const item = (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={route.name === 'chats' && unread ? `Chats, ${unread} unread` : route.name === 'market' && newOrders ? `Market, ${newOrders} new orders` : undefined}
-              onPress={() => {
-                if (!focused) onTab(route.key);
-              }}
-              style={styles.slot}
-            >
-              <View style={focused ? styles.activeIcon : undefined}>
-                <Icon name={tab.icon} color={col} size={28} />
-                {route.name === 'chats' && unread > 0 && (
-                  <View style={{ position: 'absolute', top: -7, right: -16, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontFamily: fonts.extrabold }}>{unread > 99 ? '99+' : unread}</Text>
-                  </View>
-                )}
-                {route.name === 'market' && newOrders > 0 && (
-                  <View style={{ position: 'absolute', top: -2, right: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.navy }} />
-                )}
+  const reelsOn = state.routes[state.index]?.name === "reels";
+  const slotFor = (routeKey: string, name: string, i: number) => {
+    const tab = TABS[name];
+    const focused = state.index === i;
+    const col = focused ? colors.lime : INACTIVE;
+    return (
+      <Pressable
+        key={routeKey}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: focused }}
+        accessibilityLabel={name === "chats" && unread ? `Chat, ${unread} unread` : name === "market" && newOrders ? `Market, ${newOrders} new orders` : undefined}
+        onPress={() => { if (!focused) onTab(routeKey); }}
+        style={styles.slot}
+      >
+        {name === "me" ? (
+          <View style={[styles.meRing, focused && { borderColor: colors.lime }]}>
+            <UserAvatar uid={user?.uid} name={user?.displayName ?? "Me"} size={22} />
+          </View>
+        ) : (
+          <View>
+            <Icon name={tab.icon} color={col} size={24} />
+            {name === "chats" && unread > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{unread > 99 ? "99+" : unread}</Text>
               </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: focused ? '#FFFFFF' : colors.soft, fontSize: 14, fontFamily: focused ? fonts.extrabold : fonts.semibold }}>{tab.label === 'Me' ? 'Me' : route.name === 'chats' ? 'Chat' : t(tab.label)}</Text>
-            </Pressable>
-          );
-          // Spec order: Home | Reels | + | Chat | Market | Me. Reels opens the full-screen reels page; + opens Create.
-          const reelsOn = state.routes[state.index]?.name === 'reels';
-          const reelsItem = (
-            <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push('/reels'))} style={styles.slot}>
-              <View style={reelsOn ? styles.activeIcon : undefined}>
-                <Icon name="reels" color={reelsOn ? colors.navy : colors.soft} size={28} />
-              </View>
-              <Text maxFontSizeMultiplier={1.4} style={{ color: reelsOn ? '#FFFFFF' : colors.soft, fontSize: 14, fontFamily: reelsOn ? fonts.extrabold : fonts.semibold }}>Reels</Text>
-            </Pressable>
-          );
-          const plusItem = (
-            <View key="plus" style={styles.slot}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
-                <Icon name="plus" color={colors.navy} size={28} />
-              </Pressable>
-            </View>
-          );
-          if (route.name === 'home') return [item, reelsItem, plusItem];
-          return [item];
-        })}
-      </View>
+            )}
+            {name === "market" && newOrders > 0 && <View style={styles.dot} />}
+          </View>
+        )}
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }]}>
+          {name === "me" ? "Me" : name === "chats" ? "Chat" : t(tab.label as StringKey)}
+        </Text>
+        {focused && <View style={styles.activeDot} />}
+      </Pressable>
+    );
+  };
+  const reelsSlot = (
+    <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push("/reels"))} style={styles.slot}>
+      <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={24} />
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
+      {reelsOn && <View style={styles.activeDot} />}
+    </Pressable>
+  );
+  const plusSlot = (
+    <View key="plus" style={styles.slot}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push("/create")} style={styles.plus}>
+        <Icon name="plus" color={colors.navy} size={26} />
+      </Pressable>
     </View>
+  );
+
+  return (
+    <Animated.View pointerEvents={hidden ? "none" : "box-none"} onLayout={(e) => setBarH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom: 0, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [barH || 120, 0] }) }] }}>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) + 10 }]}>
+        <View style={styles.pill}>
+          {state.routes.flatMap((route, i) => {
+            if (route.name === "home") return [slotFor(route.key, "home", i), reelsSlot, plusSlot];
+            if (!TABS[route.name]) return [];
+            return [slotFor(route.key, route.name, i)];
+          })}
+        </View>
+      </View>
     </Animated.View>
   );
 }
 
+const INACTIVE = "rgba(255,255,255,0.7)";
 const styles = StyleSheet.create({
-  // A light strip holds the navy pill, so the bar never covers the lists above it.
-  bar: { paddingTop: 8, paddingHorizontal: 12, backgroundColor: colors.surface },
-  // Floating-style navy pill with the tabs inside.
-  pill: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.navy, borderRadius: 32, paddingVertical: 6, paddingHorizontal: 6, shadowColor: colors.navy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  // Open tab: lime pill behind the icon.
-  activeIcon: { backgroundColor: colors.lime, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 4 },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 52 },
-  plus: {
-    width: 58,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: colors.lime,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // Transparent strip: the floating pill sits over the content, which stays full height.
+  bar: { paddingTop: 0, paddingHorizontal: 12 },
+  // One navy pill, 68dp tall, 12dp side margins, six equal slots.
+  pill: { flexDirection: "row", alignItems: "center", height: 68, backgroundColor: colors.navy, borderRadius: 36, shadowColor: colors.navy, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, height: 68 },
+  label: { fontSize: 12, fontFamily: fonts.semibold },
+  activeDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.lime, marginTop: 1 },
+  badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
+  badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
+  dot: { position: "absolute", top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
+  meRing: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: "transparent", alignItems: "center", justifyContent: "center" },
+  // Raised lime circle for Create, sitting above the pill.
+  plus: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.lime, alignItems: "center", justifyContent: "center", marginTop: -22, borderWidth: 4, borderColor: colors.navy },
 });
