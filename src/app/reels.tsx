@@ -242,7 +242,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       </Pressable>
       <Fade height={260} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 24, alignItems: 'center', gap: 16, width: 56 }}>
+      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 70, alignItems: 'center', gap: 16, width: 56 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
           <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
             <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
