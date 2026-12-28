@@ -90,7 +90,7 @@ export default function Login() {
                 autoComplete="tel"
                 placeholder={country.sample}
                 placeholderTextColor="#8A93A8"
-                style={[ui.input, { flex: 1, borderWidth: 2, borderColor: colors.navy, backgroundColor: colors.surface100, fontSize: 17 }]}
+                style={[ui.input, { flex: 1, borderWidth: 2, borderColor: colors.navy, backgroundColor: '#FFFFFF', fontSize: 17 }]}
               />
             </View>
             {error ? <T style={{ color: colors.danger, fontSize: 13 }}>{error}</T> : null}
