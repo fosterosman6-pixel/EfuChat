@@ -89,7 +89,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tab ? 14 : 0, paddingRight: 6 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
           <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Me</T>
