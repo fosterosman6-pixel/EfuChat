@@ -32,6 +32,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
 
   const reelsOn = state.routes[state.index]?.name === "reels";
   const slotFor = (routeKey: string, name: string, i: number) => {
+    const slotStyle = name === "home" ? styles.slot : [styles.slot, styles.divider];
     const tab = TABS[name];
     const focused = state.index === i;
     const col = focused ? colors.lime : INACTIVE;
@@ -42,7 +43,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         accessibilityState={{ selected: focused }}
         accessibilityLabel={name === "chats" && unread ? `Messages, ${unread} unread` : name === "market" && newOrders ? `Market, ${newOrders} new orders` : undefined}
         onPress={() => { if (!focused) onTab(routeKey); }}
-        style={styles.slot}
+        style={slotStyle}
       >
         {name === "me" ? (
           <View style={[styles.meRing, focused && { borderColor: colors.lime }]}>
@@ -68,7 +69,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   };
   const reelsKey = state.routes.find((r) => r.name === "reels")?.key;
   const reelsSlot = (
-    <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : reelsKey ? onTab(reelsKey) : router.push("/reels"))} style={styles.slot}>
+    <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : reelsKey ? onTab(reelsKey) : router.push("/reels"))} style={[styles.slot, styles.divider]}>
       <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
       {reelsOn && <View style={styles.activeLine} />}
@@ -102,11 +103,12 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
 const INACTIVE = "rgba(255,255,255,0.7)";
 const styles = StyleSheet.create({
   // Transparent strip: the floating pill sits over the content, which stays full height.
-  bar: { backgroundColor: colors.navy, paddingTop: 0 },
+  bar: { backgroundColor: "transparent", paddingTop: 0, paddingHorizontal: 10 },
   // One navy pill, 68dp tall, 12dp side margins, six equal slots.
-  pill: { flexDirection: "row", alignItems: "center", height: 80 },
+  pill: { flexDirection: "row", alignItems: "center", height: 80, backgroundColor: colors.navy, borderRadius: 40, borderWidth: 2, borderColor: colors.lime, shadowColor: colors.lime, shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
+  divider: { borderLeftWidth: 1, borderLeftColor: "rgba(255,255,255,0.18)" },
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 80 },
-  label: { fontSize: 14, fontFamily: fonts.semibold },
+  label: { fontSize: 14, fontFamily: fonts.bold },
   activeLine: { width: 44, height: 4, borderRadius: 2, backgroundColor: colors.lime, marginTop: 3 },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
