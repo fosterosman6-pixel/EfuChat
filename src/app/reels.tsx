@@ -97,16 +97,15 @@ function ReelsFeed() {
         />
       )}
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
-      <Fade top height={130} alpha={0.78} />
+      <Fade top height={150} alpha={0.8} />
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 44 }} />
-        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
+        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, alignSelf: 'center', padding: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)' }}>
           {([['following', 'Following'], ['all', 'For you']] as const).map(([id, label]) => {
             const on = tab === id;
             return (
-              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <T style={{ color: '#FFFFFF', opacity: on ? 1 : 0.75, fontSize: 16, fontFamily: fonts.extrabold }}>{label}</T>
-                <View style={{ height: 3, borderRadius: 2, marginTop: 3, backgroundColor: on ? colors.lime : 'transparent' }} />
+              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.lime : 'transparent' }}>
+                <T style={{ color: on ? colors.navy : '#FFFFFF', fontSize: 16, fontFamily: fonts.extrabold }}>{label}</T>
               </Pressable>
             );
           })}
@@ -228,9 +227,9 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </View>
         )}
       </Pressable>
-      <Fade height={260} alpha={0.72} />
+      <Fade height={300} alpha={0.8} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 70, alignItems: 'center', gap: 16, width: 56 }}>
+      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 70, alignItems: 'center', gap: 14, width: 60 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
           <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
             <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
@@ -271,13 +270,13 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         </View>
         {!!post.text && (
           <Pressable accessibilityRole="button" accessibilityLabel={more ? 'Show less' : 'Show the whole caption'} disabled={!long} onPress={() => setMore((x) => !x)}>
-            <T style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 21 }} numberOfLines={more ? 12 : 2}>
+            <T style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 21, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6 }} numberOfLines={more ? 12 : 2}>
               {post.text}
             </T>
             {long && <T style={{ color: colors.soft, fontSize: 15, fontFamily: fonts.bold }}>{more ? 'See less' : 'See more'}</T>}
           </Pressable>
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.45)' }}>
           <Icon name="music" color="#FFFFFF" size={15} />
           <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }} numberOfLines={1}>{`${post.author.name} · Original audio`}</T>
         </View>
@@ -288,7 +287,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
         </Animated.View>
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace + 8, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace + 14, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
     </View>
@@ -299,10 +298,10 @@ function Side({ icon, label, a11y, on, onPress }: { icon: IconName; label: strin
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
       {/* A dark disc behind each icon keeps it visible on light videos. */}
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} color={icon === 'heart' && on ? '#EF4444' : on ? colors.lime : '#FFFFFF'} size={28} />
       </View>
-      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, marginTop: 2 }}>{label}</T>
+      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, marginTop: 2, height: 20 }}>{label}</T>
     </Pressable>
   );
 }
