@@ -73,7 +73,7 @@ export default function ProfileSetup() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#FFFFFF' }} behavior="padding">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.surface100 }} behavior="padding">
       <Header title={t('yourProfile')} subtitle="Step 3 of 3" />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: insets.bottom + 20, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <Field label={t('yourName')} value={name} onChangeText={setName} placeholder="First and last name" autoComplete="name" />
