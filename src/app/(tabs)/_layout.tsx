@@ -4,7 +4,7 @@ import { TabBar } from '../../components/TabBar';
 import { useSession } from '../../lib/session';
 import { colors } from '../../lib/theme';
 
-/** Main app destinations, all available from the persistent six-action dock. */
+/** Main app destinations. Reels is a separate screen; the dock exposes five core actions. */
 export default function TabsLayout() {
   const { user, profile } = useSession();
   if (user === null) return <Redirect href="/welcome" />;
