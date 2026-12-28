@@ -145,7 +145,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const { user, profile } = useSession();
   const following = useFollowing();
   // Height of the bottom bar (80 pill + 10 padding + safe area); text and rail sit above it.
-  const barSpace = 90 + Math.max(insets.bottom, 0);
+  const barSpace = 70 + Math.max(insets.bottom, 0);
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [liked, setLikedState] = useState(false);
@@ -277,7 +277,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
       </View>
 
-      <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 80, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 14, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T style={{ color: '#FFFFFF', fontSize: 16, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
