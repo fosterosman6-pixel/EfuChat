@@ -14,7 +14,9 @@ export default function TabsLayout() {
     <TopTabs
       tabBarPosition="bottom"
       tabBar={(props) => <TabBar state={props.state} onTab={(key) => props.navigateToTab(key)} />}
-      screenOptions={{ swipeEnabled: true, lazy: true, sceneStyle: { backgroundColor: colors.surface100 } }}
+      // Navigation is controlled by the visible dock; prevent horizontal swipes
+      // from opening destinations that users did not select from the navigation bar.
+      screenOptions={{ swipeEnabled: false, lazy: true, sceneStyle: { backgroundColor: colors.surface100 } }}
     >
       <TopTabs.Screen name="home" />
       <TopTabs.Screen name="reels" />
