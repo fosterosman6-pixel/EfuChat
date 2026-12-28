@@ -1,5 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
@@ -21,7 +20,7 @@ import type { Comment, Post } from '../../lib/types';
 /** Reels: one full-screen video at a time, swipe up for the next. */
 export default function Reels({ embedded = false }: { embedded?: boolean }) {
   const insets = useSafeAreaInsets();
-  const isFocused = useIsFocused();
+  const isFocused = usePathname().startsWith('/reels');
   if (!REELS_ENABLED) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.navy, paddingTop: insets.top }}>
