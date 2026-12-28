@@ -98,6 +98,15 @@ export default function Market() {
             <T style={{ color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Market</T>
             <T style={{ color: colors.soft, fontSize: 14 }}>Buy and sell near you</T>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Post an item for sale"
+            onPress={() => router.push('/sell')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 4, borderRadius: 999, backgroundColor: colors.lime }}
+          >
+            <Icon name="plus" color={colors.navy} size={18} />
+            <T style={{ fontFamily: fonts.extrabold, fontSize: 15, color: colors.navy }}>Post item</T>
+          </Pressable>
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
           <IconButton
             name="dots"
@@ -134,7 +143,6 @@ export default function Market() {
                 <IconButton name="filter" label="Filters" color={colors.navy} onPress={() => { setDraft(filters); setFilterOpen(true); }} />
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
-                <Tool icon="tag" label="Sell" strong onPress={() => router.push('/sell')} />
                 <Tool icon="pin" text label={`${everywhere ? 'Malawi' : town} ▾`} a11y={`Market town: ${town ?? ANYWHERE}. Change`} on={!everywhere} onPress={() => setTownOpen(true)} />
                 <Tool
                   icon="filter"
