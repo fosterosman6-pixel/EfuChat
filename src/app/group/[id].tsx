@@ -128,7 +128,7 @@ export default function GroupInfo() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface100 }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 18, paddingHorizontal: 4, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, alignItems: 'center', gap: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 18, paddingHorizontal: 4, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, alignItems: 'center', gap: 6 }}>
         <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between' }}>
           <IconButton name="back" label="Back" onPress={() => router.back()} />
           {canEdit && (

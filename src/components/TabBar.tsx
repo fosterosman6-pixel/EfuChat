@@ -14,16 +14,15 @@ type TabItem = { id: string; label: string; icon: IconName; route?: string; acti
 
 const TAB_ITEMS: TabItem[] = [
   { id: 'home', label: 'Home', icon: 'home', route: 'home' },
-  { id: 'reels', label: 'Reels', icon: 'reels' },
+  { id: 'market', label: 'Market', icon: 'store', route: 'market' },
   { id: 'post', label: 'Post', icon: 'plus', action: 'create' },
   { id: 'chats', label: 'Messages', icon: 'chat', route: 'chats' },
   { id: 'access', label: 'Access', icon: 'person', route: 'me' },
-  { id: 'market', label: 'Market', icon: 'store', route: 'market' },
 ];
 
 /**
- * Premium six-action dock. Existing tab routes remain in the TopTabs navigator;
- * Reels and Create open their existing root-level screens.
+ * Five-action dock. Post opens the existing create menu as a modal action.
+ * Reels remains a separate destination and is intentionally not a dock item.
  */
 export function TabBar({
   state,
@@ -60,23 +59,19 @@ export function TabBar({
 
   const activeId = pathname.startsWith('/create')
     ? 'post'
-    : pathname.startsWith('/reels')
-    ? 'reels'
     : pathname.startsWith('/me')
       ? 'access'
-      : state.routes[state.index]?.name === 'chats'
-        ? 'chats'
-        : state.routes[state.index]?.name === 'market'
-          ? 'market'
-          : 'home';
+      : state.routes[state.index]?.name === 'reels'
+        ? null
+        : state.routes[state.index]?.name === 'chats'
+          ? 'chats'
+          : state.routes[state.index]?.name === 'market'
+            ? 'market'
+            : 'home';
 
   const navigate = (item: TabItem) => {
     if (item.action === 'create') {
       router.push('/create');
-      return;
-    }
-    if (item.id === 'reels') {
-      router.push('/reels');
       return;
     }
     const route = state.routes.find((candidate) => candidate.name === item.route);
@@ -112,7 +107,7 @@ export function TabBar({
                 pressed && styles.pressed,
               ]}
             >
-              <View style={styles.iconWrap}>
+              <View style={[styles.iconWrap, item.action === 'create' && styles.createIconWrap]}>
                 <Icon
                   name={item.icon}
                   color={iconColor}
@@ -169,7 +164,7 @@ const styles = StyleSheet.create({
   item: {
     flex: 1,
     minWidth: 0,
-    minHeight: 52,
+    minHeight: 58,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -181,12 +176,25 @@ const styles = StyleSheet.create({
   },
   createItem: {
     flex: 1,
+    gap: 2,
   },
   iconWrap: {
     width: 27,
     height: 25,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  createIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.lime,
+    marginTop: -7,
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 5,
+    elevation: 3,
   },
   label: {
     color: colors.muted,

@@ -16,7 +16,7 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <View
         style={{
           flex: 1,

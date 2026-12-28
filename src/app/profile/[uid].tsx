@@ -100,7 +100,7 @@ export default function Profile() {
       contentContainerStyle={{ gap: 10, paddingBottom: insets.bottom + 20 }}
       ListHeaderComponent={
         <View>
-        <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 18, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, gap: 12, marginBottom: 2 }}>
+        <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 18, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, gap: 12, marginBottom: 2 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 }}>
             <IconButton name="back" label="Back" onPress={() => router.back()} />
             {!isMe && <IconButton name="dots" label="More options" onPress={more} />}
@@ -127,8 +127,8 @@ export default function Profile() {
           </View>
           {isMe && (
             <View style={{ paddingHorizontal: 16 }}>
-              <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={{ height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-                <T style={{ color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 17 }}>Edit profile</T>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={{ height: 48, borderRadius: 14, borderWidth: 1.5, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+                <T style={{ color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 16 }}>Edit profile</T>
               </Pressable>
             </View>
           )}
@@ -140,7 +140,7 @@ export default function Profile() {
                 disabled={blocked}
                 style={{ flex: 1, height: 52, borderRadius: 14, backgroundColor: iFollow ? 'transparent' : colors.lime, borderWidth: iFollow ? 1 : 0, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center', opacity: blocked ? 0.5 : 1 }}
               >
-                <T style={{ color: iFollow ? '#FFFFFF' : colors.navy, fontFamily: fonts.extrabold, fontSize: 17 }}>{iFollow ? 'Following' : 'Follow'}</T>
+                <T style={{ color: iFollow ? '#FFFFFF' : colors.navy, fontFamily: fonts.extrabold, fontSize: 16 }}>{iFollow ? 'Following' : 'Follow'}</T>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={message} disabled={blocked} style={{ flex: 1, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.lime, alignItems: 'center', justifyContent: 'center', opacity: blocked ? 0.5 : 1 }}>
                 <T style={{ color: '#FFFFFF', fontFamily: fonts.extrabold, fontSize: 17 }}>Message</T>

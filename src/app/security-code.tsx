@@ -20,7 +20,7 @@ export default function SecurityCode() {
 
   const first = (name ?? 'them').split(' ')[0];
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <Header title="Security code" onBack={() => router.back()} />
       <View style={{ padding: 20, gap: 14 }}>
         <T style={{ fontSize: 17, lineHeight: 24, color: colors.ink }}>

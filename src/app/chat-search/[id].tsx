@@ -56,7 +56,7 @@ export default function ChatSearch() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <Header>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 8 }}>
           <IconButton name="back" label="Back" onPress={() => router.back()} />

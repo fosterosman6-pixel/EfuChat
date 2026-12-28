@@ -83,7 +83,7 @@ export default function Market() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 12, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Market</T>
           <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
@@ -96,8 +96,8 @@ export default function Market() {
         keyExtractor={(l) => l.id}
         numColumns={2}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
-        columnWrapperStyle={{ gap: 4 }}
-        contentContainerStyle={{ gap: 4, paddingBottom: 24 }}
+        columnWrapperStyle={{ gap: 8, paddingHorizontal: 8 }}
+        contentContainerStyle={{ gap: 8, paddingBottom: 24 }}
         ListHeaderComponent={
           <View>
             <View style={{ backgroundColor: '#FFFFFF', paddingTop: 10, paddingBottom: 10, gap: 10 }}>
@@ -307,7 +307,7 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       accessibilityRole="button"
       accessibilityLabel={`${l.title}, ${mwk(priceNow(l))}${sale ? `, ${pctOff(l)} percent off` : ''}, ${CONDITION_LABEL[l.condition]}, ${l.town}, sold by ${l.seller.name}`}
       onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
-      style={{ flex: 1, maxWidth: '50%', backgroundColor: '#FFFFFF', overflow: 'hidden' }}
+      style={{ flex: 1, backgroundColor: '#FFFFFF', overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: '#E9EDF4' }}
     >
       <View style={{ aspectRatio: 1, backgroundColor: colors.lime100 }}>
         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}

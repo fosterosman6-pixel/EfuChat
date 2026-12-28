@@ -44,8 +44,8 @@ export default function Home() {
   const first = (profile?.name ?? '').split(' ')[0];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#E4E8EF' }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6 }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
             <Wordmark size={24} />
@@ -70,7 +70,7 @@ export default function Home() {
       <FlatList
         data={posts ?? []}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ paddingBottom: 16, gap: 8 }}
+        contentContainerStyle={{ paddingBottom: 20, gap: 10 }}
         refreshControl={<RefreshControl refreshing={posts === null} onRefresh={() => setRefreshKey((k) => k + 1)} tintColor={colors.navy} />}
         ListHeaderComponent={
           <View style={{ gap: 8 }}>

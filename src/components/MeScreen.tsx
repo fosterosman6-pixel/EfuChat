@@ -89,7 +89,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tab ? 14 : 0, paddingRight: 6 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
           <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Me</T>
@@ -97,8 +97,8 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
-        <View style={{ backgroundColor: '#FFFFFF', padding: 14, gap: 12 }}>
+      <ScrollView style={{ backgroundColor: colors.surface100 }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+        <View style={{ backgroundColor: '#FFFFFF', margin: 12, marginBottom: 0, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: '#E9EDF4', gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <Pressable accessibilityRole="imagebutton" accessibilityLabel="Your photo. Open" onPress={() => setPhotoOpen(true)} style={{ borderWidth: 3, borderColor: colors.lime, borderRadius: 999, padding: 2 }}>
               <Avatar name={profile?.name ?? 'Me'} size={66} rounded={999} uri={profile?.photoURL} />
@@ -135,7 +135,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
             </Pressable>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, marginTop: 8, backgroundColor: '#FFFFFF' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, marginTop: 8, marginHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: '#E9EDF4', backgroundColor: '#FFFFFF' }}>
           <Quick icon="wallet" title="Wallet" sub="Send money · history" onPress={() => router.push('/wallet')} />
           <Quick
             icon="store"

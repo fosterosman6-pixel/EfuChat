@@ -94,7 +94,7 @@ export default function Sell() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <Header title={editId ? 'Edit item' : 'Sell an item'} onBack={() => router.back()} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 24 }}>
         <View style={{ gap: 8 }}>
@@ -176,7 +176,7 @@ function Input({ label: l, value, onChange, placeholder, numeric, multiline }: {
         placeholderTextColor="#8A93A8"
         keyboardType={numeric ? 'number-pad' : 'default'}
         multiline={multiline}
-        style={{ minHeight: multiline ? 96 : 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface100, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: fonts.regular, color: colors.ink, textAlignVertical: multiline ? 'top' : 'center' }}
+        style={{ minHeight: multiline ? 96 : 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: fonts.regular, color: colors.ink, textAlignVertical: multiline ? 'top' : 'center' }}
       />
     </View>
   );
