@@ -18,7 +18,7 @@ import { shareLink } from '../lib/links';
 import type { Comment, Post } from '../lib/types';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
-export default function Reels() {
+export default function Reels({ embedded = false }: { embedded?: boolean }) {
   const insets = useSafeAreaInsets();
   if (!REELS_ENABLED) {
     return (
@@ -33,12 +33,15 @@ export default function Reels() {
       </View>
     );
   }
-  return <ReelsFeed />;
+  return <ReelsFeed embedded={embedded} />;
 }
 
-function ReelsFeed() {
+function ReelsFeed({ embedded }: { embedded: boolean }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  // The embedded tab scene ends above the persistent bottom dock.
+  const reelHeight = embedded ? Math.max(1, height - 73 - Math.max(insets.bottom, 8)) : height;
+  const reelBottomInset = embedded ? 0 : insets.bottom;
   const blocked = useBlocked();
   const following = useFollowing();
   const [all, setAll] = useState<Post[] | null>(null);
@@ -82,17 +85,17 @@ function ReelsFeed() {
           keyExtractor={(p) => p.id}
           pagingEnabled
           showsVerticalScrollIndicator={false}
-          snapToInterval={height}
+          snapToInterval={reelHeight}
           decelerationRate="fast"
           onViewableItemsChanged={({ viewableItems }) => {
             const i = viewableItems[0]?.index;
             if (typeof i === 'number') setActive(i);
           }}
           viewabilityConfig={{ itemVisiblePercentThreshold: 80 }}
-          getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+          getItemLayout={(_, i) => ({ length: reelHeight, offset: reelHeight * i, index: i })}
           windowSize={3}
           initialNumToRender={1}
-          renderItem={({ item, index }) => <ReelItem post={item} height={height} playing={index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
+          renderItem={({ item, index }) => <ReelItem post={item} height={reelHeight} bottomInset={reelBottomInset} playing={index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
         />
       )}
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
@@ -130,8 +133,7 @@ function Fade({ top, height = 140 }: { top?: boolean; height?: number }) {
   );
 }
 
-function ReelItem({ post, height, playing, onComments }: { post: Post; height: number; playing: boolean; onComments: () => void }) {
-  const insets = useSafeAreaInsets();
+function ReelItem({ post, height, bottomInset, playing, onComments }: { post: Post; height: number; bottomInset: number; playing: boolean; onComments: () => void }) {
   const { user, profile } = useSession();
   const following = useFollowing();
   const [uri, setUri] = useState<string | null>(null);
@@ -214,7 +216,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       </Pressable>
       <Fade height={260} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: insets.bottom + 96, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 32, backgroundColor: 'rgba(10,34,83,0.55)' }}>
+      <View style={{ position: 'absolute', right: 8, bottom: bottomInset + 96, alignItems: 'center', gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 32, backgroundColor: 'rgba(10,34,83,0.55)' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
           <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
             <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
@@ -238,7 +240,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
         />
       </View>
 
-      <View style={{ position: 'absolute', left: 14, right: 84, bottom: insets.bottom + 28, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 14, right: 84, bottom: bottomInset + 28, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <T style={{ color: '#FFFFFF', fontSize: 17, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
@@ -263,7 +265,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </Pressable>
         )}
       </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: bottomInset, height: 4, backgroundColor: 'rgba(255,255,255,0.25)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
     </View>
