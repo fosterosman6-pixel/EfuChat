@@ -106,7 +106,7 @@ function ReelsFeed() {
         />
       )}
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
-      <Fade top />
+      <Fade top height={130} alpha={0.78} />
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 44 }} />
         <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
@@ -136,13 +136,13 @@ function ReelsFeed() {
 }
 
 /** A dark fade at the top or bottom, drawn with stacked bands (no gradient library). */
-function Fade({ top, height = 140 }: { top?: boolean; height?: number }) {
+function Fade({ top, height = 140, alpha = 0.62 }: { top?: boolean; height?: number; alpha?: number }) {
   const bands = 8;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, height, [top ? 'top' : 'bottom']: 0 }}>
       {Array.from({ length: bands }).map((_, i) => {
         const strength = top ? (bands - i) / bands : (i + 1) / bands;
-        return <View key={i} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${(0.62 * strength * strength).toFixed(3)})` }} />;
+        return <View key={i} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${(alpha * strength * strength).toFixed(3)})` }} />;
       })}
     </View>
   );
@@ -240,7 +240,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </View>
         )}
       </Pressable>
-      <Fade height={260} />
+      <Fade height={260} alpha={0.72} />
 
       <View style={{ position: 'absolute', right: 8, bottom: barSpace + 70, alignItems: 'center', gap: 16, width: 56 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
@@ -310,8 +310,11 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
 function Side({ icon, label, a11y, on, onPress }: { icon: IconName; label: string; a11y: string; on?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
-      <Icon name={icon} color={icon === 'heart' && on ? '#EF4444' : on ? colors.lime : '#FFFFFF'} size={30} />
-      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{label}</T>
+      {/* A dark disc behind each icon keeps it visible on light videos. */}
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} color={icon === 'heart' && on ? '#EF4444' : on ? colors.lime : '#FFFFFF'} size={28} />
+      </View>
+      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, marginTop: 2 }}>{label}</T>
     </Pressable>
   );
 }
