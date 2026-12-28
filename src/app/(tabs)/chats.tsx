@@ -72,7 +72,7 @@ export default function Chats() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 10, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
             <Wordmark size={24} />
