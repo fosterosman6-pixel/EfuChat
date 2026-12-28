@@ -1,22 +1,22 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ComingSoon } from '../../components/ComingSoon';
-import { Icon, IconButton, T } from '../../components/ui';
-import { UserAvatar } from '../../components/UserAvatar';
-import { setFollowing, useBlocked, useFollowing } from '../../lib/follows';
-import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../../lib/posts';
-import { loadReels, reelUrl, REELS_ENABLED } from '../../lib/reels';
-import { useSession } from '../../lib/session';
-import { colors, fonts } from '../../lib/theme';
+import { ComingSoon } from '../components/ComingSoon';
+import { Icon, IconButton, T } from '../components/ui';
+import { UserAvatar } from '../components/UserAvatar';
+import { setFollowing, useBlocked, useFollowing } from '../lib/follows';
+import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../lib/posts';
+import { loadReels, reelUrl, REELS_ENABLED } from '../lib/reels';
+import { useSession } from '../lib/session';
+import { colors, fonts } from '../lib/theme';
 import { doc, getDoc } from '@react-native-firebase/firestore';
-import { db } from '../../lib/firebase';
-import type { IconName } from '../../lib/icons';
-import { shareLink } from '../../lib/links';
-import type { Comment, Post } from '../../lib/types';
-import { useVerifiedFlag } from '../../lib/verified';
+import { db } from '../lib/firebase';
+import type { IconName } from '../lib/icons';
+import { shareLink } from '../lib/links';
+import type { Comment, Post } from '../lib/types';
+import { useVerifiedFlag } from '../lib/verified';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
 export default function Reels() {
@@ -144,6 +144,10 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const [counts, setCounts] = useState(post.counts);
   const [wide, setWide] = useState(false);
   const [paused, setPaused] = useState(false);
+  // Stops the reel when another tab is shown (the pager keeps screens mounted).
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  const live = playing && focused;
   const [more, setMore] = useState(false);
   const [progress, setProgress] = useState(0);
   const me = user?.uid ?? '';
@@ -172,9 +176,9 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   }, [player]);
   useEffect(() => {
     if (!uri) return;
-    if (playing && !paused) player.play();
+    if (live && !paused) player.play();
     else player.pause();
-  }, [playing, paused, uri, player]);
+  }, [live, paused, uri, player]);
   useEffect(() => {
     if (!playing) setPaused(false);
   }, [playing]);
@@ -184,8 +188,8 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
     liveCounts(post.id).then((c) => setCounts((o) => ({ ...o, ...c }))).catch(() => {});
   }, [post.id, me]);
   useEffect(() => {
-    if (playing && profile) markPostViewed(post, profile);
-  }, [playing, post, profile]);
+    if (live && profile) markPostViewed(post, profile);
+  }, [live, post, profile]);
 
   async function like() {
     const next = !liked;
@@ -203,9 +207,9 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 6000, easing: Easing.linear, useNativeDriver: true }));
-    if (playing) loop.start();
+    if (live) loop.start();
     return () => loop.stop();
-  }, [playing, spin]);
+  }, [live, spin]);
   const long = (post.text ?? '').length > 90;
 
   return (
