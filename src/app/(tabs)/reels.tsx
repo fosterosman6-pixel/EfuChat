@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
@@ -20,6 +21,7 @@ import type { Comment, Post } from '../../lib/types';
 /** Reels: one full-screen video at a time, swipe up for the next. */
 export default function Reels({ embedded = false }: { embedded?: boolean }) {
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   if (!REELS_ENABLED) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.navy, paddingTop: insets.top }}>
@@ -33,10 +35,10 @@ export default function Reels({ embedded = false }: { embedded?: boolean }) {
       </View>
     );
   }
-  return <ReelsFeed embedded={embedded} />;
+  return <ReelsFeed embedded={embedded} isFocused={isFocused} />;
 }
 
-function ReelsFeed({ embedded }: { embedded: boolean }) {
+function ReelsFeed({ embedded, isFocused }: { embedded: boolean; isFocused: boolean }) {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   // The embedded tab scene ends above the persistent bottom dock.
@@ -95,7 +97,7 @@ function ReelsFeed({ embedded }: { embedded: boolean }) {
           getItemLayout={(_, i) => ({ length: reelHeight, offset: reelHeight * i, index: i })}
           windowSize={3}
           initialNumToRender={1}
-          renderItem={({ item, index }) => <ReelItem post={item} height={reelHeight} bottomInset={reelBottomInset} playing={index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
+          renderItem={({ item, index }) => <ReelItem post={item} height={reelHeight} bottomInset={reelBottomInset} playing={isFocused && index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
         />
       )}
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
