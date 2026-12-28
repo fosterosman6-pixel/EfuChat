@@ -18,8 +18,8 @@ export default function TabsLayout() {
     >
       <TopTabs.Screen name="home" />
       <TopTabs.Screen name="reels" />
-      <TopTabs.Screen name="chats" />
       <TopTabs.Screen name="market" />
+      <TopTabs.Screen name="chats" />
       <TopTabs.Screen name="me" />
     </TopTabs>
   );

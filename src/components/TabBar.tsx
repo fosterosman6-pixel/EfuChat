@@ -40,7 +40,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         key={routeKey}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
-        accessibilityLabel={name === "chats" && unread ? `Chat, ${unread} unread` : name === "market" && newOrders ? `Market, ${newOrders} new orders` : undefined}
+        accessibilityLabel={name === "chats" && unread ? `Messages, ${unread} unread` : name === "market" && newOrders ? `Market, ${newOrders} new orders` : undefined}
         onPress={() => { if (!focused) onTab(routeKey); }}
         style={styles.slot}
       >
@@ -60,9 +60,9 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
           </View>
         )}
         <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }]}>
-          {name === "me" ? "Me" : name === "chats" ? "Chat" : t(tab.label as StringKey)}
+          {name === "me" ? "Access" : name === "chats" ? "Messages" : t(tab.label as StringKey)}
         </Text>
-        {focused && <View style={styles.activeDot} />}
+        {focused && <View style={styles.activeLine} />}
       </Pressable>
     );
   };
@@ -71,7 +71,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
     <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : reelsKey ? onTab(reelsKey) : router.push("/reels"))} style={styles.slot}>
       <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
-      {reelsOn && <View style={styles.activeDot} />}
+      {reelsOn && <View style={styles.activeLine} />}
     </Pressable>
   );
   const plusSlot = (
@@ -88,7 +88,8 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) }]}>
         <View style={styles.pill}>
           {state.routes.flatMap((route, i) => {
-            if (route.name === "home") return [slotFor(route.key, "home", i), reelsSlot, plusSlot];
+            if (route.name === "home") return [slotFor(route.key, "home", i), reelsSlot];
+            if (route.name === "market") return [slotFor(route.key, "market", i), plusSlot];
             if (!TABS[route.name]) return [];
             return [slotFor(route.key, route.name, i)];
           })}
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", height: 80 },
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, height: 80 },
   label: { fontSize: 14, fontFamily: fonts.semibold },
-  activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.lime, marginTop: -2 },
+  activeLine: { width: 44, height: 4, borderRadius: 2, backgroundColor: colors.lime, marginTop: 3 },
   badge: { position: "absolute", top: -6, right: -10, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: "center", justifyContent: "center" },
   badgeText: { color: "#FFFFFF", fontSize: 11, fontFamily: fonts.extrabold },
   dot: { position: "absolute", top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
