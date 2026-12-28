@@ -176,7 +176,7 @@ function Input({ label: l, value, onChange, placeholder, numeric, multiline }: {
         placeholderTextColor="#8A93A8"
         keyboardType={numeric ? 'number-pad' : 'default'}
         multiline={multiline}
-        style={{ minHeight: multiline ? 96 : 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface100, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: fonts.regular, color: colors.ink, textAlignVertical: multiline ? 'top' : 'center' }}
+        style={{ minHeight: multiline ? 96 : 52, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, fontFamily: fonts.regular, color: colors.ink, textAlignVertical: multiline ? 'top' : 'center' }}
       />
     </View>
   );
