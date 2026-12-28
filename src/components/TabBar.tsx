@@ -61,11 +61,13 @@ export function TabBar({
     ? 'post'
     : pathname.startsWith('/me')
       ? 'access'
-      : state.routes[state.index]?.name === 'chats'
-        ? 'chats'
-        : state.routes[state.index]?.name === 'market'
-          ? 'market'
-          : 'home';
+      : state.routes[state.index]?.name === 'reels'
+        ? null
+        : state.routes[state.index]?.name === 'chats'
+          ? 'chats'
+          : state.routes[state.index]?.name === 'market'
+            ? 'market'
+            : 'home';
 
   const navigate = (item: TabItem) => {
     if (item.action === 'create') {
@@ -102,10 +104,11 @@ export function TabBar({
                 styles.item,
                 focused && item.action !== 'create' && styles.activeItem,
                 item.action === 'create' && styles.createItem,
+                item.action === 'create' && styles.createItem,
                 pressed && styles.pressed,
               ]}
             >
-              <View style={styles.iconWrap}>
+              <View style={[styles.iconWrap, item.action === 'create' && styles.createIconWrap]}>
                 <Icon
                   name={item.icon}
                   color={iconColor}
@@ -162,7 +165,7 @@ const styles = StyleSheet.create({
   item: {
     flex: 1,
     minWidth: 0,
-    minHeight: 52,
+    minHeight: 58,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -174,12 +177,25 @@ const styles = StyleSheet.create({
   },
   createItem: {
     flex: 1,
+    gap: 2,
   },
   iconWrap: {
     width: 27,
     height: 25,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  createIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.lime,
+    marginTop: -7,
+    shadowColor: colors.navy,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 5,
+    elevation: 3,
   },
   label: {
     color: colors.muted,
