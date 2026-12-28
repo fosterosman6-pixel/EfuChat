@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
+import { TabBar } from '../components/TabBar';
 import { Icon, IconButton, T } from '../components/ui';
 import { UserAvatar } from '../components/UserAvatar';
 import { setFollowing, useBlocked, useFollowing } from '../lib/follows';
@@ -113,10 +114,18 @@ function ReelsFeed() {
         <IconButton name="search" label="Search" onPress={() => router.push('/explore')} />
         <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
       </View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <TabBar
+          state={{ index: 0, routes: [{ key: 'home', name: 'home' }, { key: 'market', name: 'market' }, { key: 'chats', name: 'chats' }, { key: 'me', name: 'me' }] }}
+          onTab={(key) => router.navigate(REEL_TAB_PATH[key as keyof typeof REEL_TAB_PATH])}
+        />
+      </View>
       {commentsFor && <CommentsSheet post={commentsFor} onClose={() => setCommentsFor(null)} />}
     </View>
   );
 }
+
+const REEL_TAB_PATH = { home: '/(tabs)/home', market: '/(tabs)/market', chats: '/(tabs)/chats', me: '/(tabs)/me' } as const;
 
 /** A dark fade at the top or bottom, drawn with stacked bands (no gradient library). */
 function Fade({ top, height = 140, alpha = 0.62 }: { top?: boolean; height?: number; alpha?: number }) {
@@ -246,7 +255,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       </Pressable>
       <Fade height={300} alpha={0.8} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 70, alignItems: 'center', gap: 14, width: 60 }}>
+      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 14, alignItems: 'center', gap: 14, width: 60 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
           <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
             <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
@@ -298,13 +307,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }} numberOfLines={1}>{`${post.author.name} · Original audio`}</T>
         </View>
       </View>
-      {/* Spinning music disc with the creator's photo. */}
-      <View pointerEvents="none" style={{ position: 'absolute', right: 14, bottom: barSpace + 24, width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.lime, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
-          <UserAvatar uid={post.uid} name={post.author.name} size={40} rounded={20} />
-        </Animated.View>
-      </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace + 14, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
     </View>
