@@ -2,7 +2,6 @@ import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
-import { useLang } from '../lib/i18n';
 import { colors, fonts } from '../lib/theme';
 import { Icon } from './ui';
 import { useEffect, useState } from 'react';
@@ -35,7 +34,6 @@ export function TabBar({
 }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const { t } = useLang();
   const { user } = useSession();
   const [unread, setUnread] = useState(0);
   const [newOrders, setNewOrders] = useState(0);
@@ -60,7 +58,9 @@ export function TabBar({
     [user],
   );
 
-  const activeId = pathname.startsWith('/reels')
+  const activeId = pathname.startsWith('/create')
+    ? 'post'
+    : pathname.startsWith('/reels')
     ? 'reels'
     : pathname.startsWith('/me')
       ? 'access'
