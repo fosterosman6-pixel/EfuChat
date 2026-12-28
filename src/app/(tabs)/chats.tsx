@@ -83,6 +83,15 @@ export default function Chats() {
           <View style={{ flex: 1 }}>
             <Wordmark size={28} tagline />
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Start a new chat"
+            onPress={() => router.push('/new-chat')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 4, borderRadius: 999, backgroundColor: colors.lime }}
+          >
+            <Icon name="edit" color={colors.navy} size={18} />
+            <T style={{ fontFamily: fonts.extrabold, fontSize: 15, color: colors.navy }}>New chat</T>
+          </Pressable>
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
           <IconButton
             name="dots"
@@ -143,7 +152,15 @@ export default function Chats() {
               </Pressable>
             </View>
           ) : (
-            <T style={{ textAlign: 'center', color: loadError ? colors.danger : colors.muted, marginTop: 40, paddingHorizontal: 24 }}>{loadError ? `Chats could not load: ${loadError}. Pull down to try again.` : t('noChats')}</T>
+            <View style={{ alignItems: 'center', gap: 14, marginTop: 40, paddingHorizontal: 24 }}>
+              <T style={{ textAlign: 'center', color: loadError ? colors.danger : colors.muted }}>{loadError ? `Chats could not load: ${loadError}. Pull down to try again.` : t('noChats')}</T>
+              {!loadError && (
+                <Pressable accessibilityRole="button" onPress={() => router.push('/new-chat')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.lime }}>
+                  <Icon name="edit" color={colors.navy} size={18} />
+                  <T style={{ fontFamily: fonts.extrabold, color: colors.navy }}>New chat</T>
+                </Pressable>
+              )}
+            </View>
           )
         }
         renderItem={({ item, index }) => (
