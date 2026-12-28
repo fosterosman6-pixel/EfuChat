@@ -1,23 +1,22 @@
-import { TabBar } from '../components/TabBar';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ComingSoon } from '../components/ComingSoon';
-import { Icon, IconButton, T } from '../components/ui';
-import { UserAvatar } from '../components/UserAvatar';
-import { setFollowing, useBlocked, useFollowing } from '../lib/follows';
-import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../lib/posts';
-import { loadReels, reelUrl, REELS_ENABLED } from '../lib/reels';
-import { useSession } from '../lib/session';
-import { colors, fonts } from '../lib/theme';
+import { ComingSoon } from '../../components/ComingSoon';
+import { Icon, IconButton, T } from '../../components/ui';
+import { UserAvatar } from '../../components/UserAvatar';
+import { setFollowing, useBlocked, useFollowing } from '../../lib/follows';
+import { ago, addComment, isLiked, liveCounts, markPostViewed, setLiked, subscribeComments } from '../../lib/posts';
+import { loadReels, reelUrl, REELS_ENABLED } from '../../lib/reels';
+import { useSession } from '../../lib/session';
+import { colors, fonts } from '../../lib/theme';
 import { doc, getDoc } from '@react-native-firebase/firestore';
-import { db } from '../lib/firebase';
-import type { IconName } from '../lib/icons';
-import { shareLink } from '../lib/links';
-import type { Comment, Post } from '../lib/types';
-import { useVerifiedFlag } from '../lib/verified';
+import { db } from '../../lib/firebase';
+import type { IconName } from '../../lib/icons';
+import { shareLink } from '../../lib/links';
+import type { Comment, Post } from '../../lib/types';
+import { useVerifiedFlag } from '../../lib/verified';
 
 /** Reels: one full-screen video at a time, swipe up for the next. */
 export default function Reels() {
@@ -66,16 +65,8 @@ function ReelsFeed() {
   }, [load]);
   const reels = all === null ? null : tab === 'all' ? all : all.filter((r) => following.includes(r.uid));
 
-  // Swipe sideways (not up/down, which scrolls reels) to move to the neighbouring tab: right = Home, left = Chat.
-  const sideSwipe = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2.2 * Math.abs(g.dy),
-    onPanResponderRelease: (_, g) => {
-      if (g.dx < -70) router.replace('/chats' as never);
-      else if (g.dx > 70) router.replace('/home' as never);
-    },
-  }).panHandlers;
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }} {...sideSwipe}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       {reels === null ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.lime} size="large" />
@@ -122,13 +113,6 @@ function ReelsFeed() {
         </View>
         <IconButton name="search" label="Search" onPress={() => router.push('/explore')} />
         <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
-      </View>
-      {/* The bottom bar floats over the video, with Reels lit. */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-        <TabBar
-          state={{ index: 1, routes: [{ key: 'home', name: 'home' }, { key: 'reels', name: 'reels' }, { key: 'chats', name: 'chats' }, { key: 'market', name: 'market' }, { key: 'me', name: 'me' }] }}
-          onTab={(key) => router.replace(`/${key}` as never)}
-        />
       </View>
       {commentsFor && <CommentsSheet post={commentsFor} onClose={() => setCommentsFor(null)} />}
     </View>

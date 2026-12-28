@@ -17,6 +17,7 @@ export default function TabsLayout() {
       screenOptions={{ swipeEnabled: true, lazy: true, sceneStyle: { backgroundColor: colors.surface100 } }}
     >
       <TopTabs.Screen name="home" />
+      <TopTabs.Screen name="reels" />
       <TopTabs.Screen name="chats" />
       <TopTabs.Screen name="market" />
       <TopTabs.Screen name="me" />

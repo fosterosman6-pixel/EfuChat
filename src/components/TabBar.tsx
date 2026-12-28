@@ -66,8 +66,9 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       </Pressable>
     );
   };
+  const reelsKey = state.routes.find((r) => r.name === "reels")?.key;
   const reelsSlot = (
-    <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : router.push("/reels"))} style={styles.slot}>
+    <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : reelsKey ? onTab(reelsKey) : router.push("/reels"))} style={styles.slot}>
       <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
       {reelsOn && <View style={styles.activeDot} />}
