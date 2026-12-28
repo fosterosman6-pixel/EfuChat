@@ -83,7 +83,7 @@ export default function Market() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
+      <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 12, borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <T style={{ flex: 1, color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>Market</T>
           <IconButton name="bookmark" label="Saved items" onPress={() => router.push('/saved')} />
