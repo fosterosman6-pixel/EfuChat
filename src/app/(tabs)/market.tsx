@@ -185,9 +185,12 @@ export default function Market() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
-              <T style={{ flex: 1, fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>
-                {items === null ? 'Loading…' : `Near you in ${everywhere ? 'Malawi' : town}`}
-              </T>
+              <Pressable accessibilityRole="button" accessibilityLabel="Change the place you are near" onPress={() => setTownOpen(true)} style={{ flex: 1 }}>
+                <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>
+                  {items === null ? 'Loading…' : `Near you in ${everywhere ? 'Malawi' : town} ▾`}
+                </T>
+                <T style={{ fontSize: 14, color: colors.muted }}>Use your location or type a place</T>
+              </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="See all" onPress={() => setCat('all')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                 <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.lime600 }}>See all</T>
                 <Icon name="chev" color={colors.lime600} size={16} />

@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Wordmark } from '../../components/Logo';
 import { PostCard } from '../../components/PostCard';
+import { MarketStrip } from '../../components/MarketStrip';
 import { ReelsStrip } from '../../components/ReelsStrip';
 import { StoryCards } from '../../components/StoriesRow';
 import { SkeletonPost } from '../../components/Skeleton';
@@ -108,6 +109,7 @@ export default function Home() {
                 {feed === 'For you' && <Button title="Write a post" icon="edit" onPress={() => router.push('/create-post')} style={{ alignSelf: 'stretch' }} />}
               </View>
               {feed === 'For you' && <ReelsStrip refreshKey={refreshKey} />}
+              {feed === 'For you' && <MarketStrip />}
             </View>
           )
         }
@@ -121,6 +123,7 @@ export default function Home() {
               onFollow={profile && item.uid !== profile.uid ? () => setFollowing(profile.uid, item.uid, true).catch(() => {}) : undefined}
             />
             {feed === 'For you' && index === Math.min(1, (posts?.length ?? 1) - 1) && <ReelsStrip refreshKey={refreshKey} />}
+            {feed === 'For you' && index === Math.min(1, (posts?.length ?? 1) - 1) && <MarketStrip />}
           </View>
         )}
       />
