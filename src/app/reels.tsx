@@ -143,6 +143,17 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const [counts, setCounts] = useState(post.counts);
   const [wide, setWide] = useState(false);
   const [paused, setPaused] = useState(false);
+  // Brief play/pause icon after each tap, so the reader sees the tap worked.
+  const [flash, setFlash] = useState<'play' | 'pause' | null>(null);
+  const flashOpacity = useRef(new Animated.Value(0)).current;
+  function tapToggle() {
+    const next = !paused;
+    setPaused(next);
+    setFlash(next ? 'pause' : 'play');
+    flashOpacity.stopAnimation();
+    flashOpacity.setValue(1);
+    Animated.timing(flashOpacity, { toValue: 0, duration: 450, delay: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }
   // Stops the reel when another tab is shown (the pager keeps screens mounted).
   const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
@@ -213,7 +224,8 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
 
   return (
     <View style={{ height, backgroundColor: '#000000' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'} onPress={() => setPaused((x) => !x)} style={{ flex: 1 }}>
+      {/* Acts on touch-down, not release, so a tap is never missed or delayed by the pager. */}
+      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'} onPressIn={tapToggle} style={{ flex: 1 }}>
         {uri ? (
           <VideoView player={player} style={{ flex: 1 }} contentFit={wide ? 'contain' : 'cover'} nativeControls={false} />
         ) : (
@@ -225,6 +237,11 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           <View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 36, alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="play" color="#FFFFFF" size={36} />
           </View>
+        )}
+        {flash && (
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 36, alignSelf: 'center', width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', opacity: flashOpacity }}>
+            <Icon name={flash} color="#FFFFFF" size={36} />
+          </Animated.View>
         )}
       </Pressable>
       <Fade height={300} alpha={0.8} />
