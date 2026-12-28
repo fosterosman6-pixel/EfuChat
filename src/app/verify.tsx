@@ -55,7 +55,7 @@ export default function Verify() {
 
   if (!pending) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
         <Header title={t('verifyTitle')} onBack={() => router.back()} />
         <View style={{ padding: 24 }}>
           <T>Start again by entering your phone number.</T>
@@ -65,7 +65,7 @@ export default function Verify() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <View style={{ flex: 1, backgroundColor: colors.surface100 }}>
       <Header title={t('verifyTitle')} onBack={() => router.back()} />
       <View style={{ flex: 1, padding: 20, paddingTop: 28, gap: 22, paddingBottom: insets.bottom + 20 }}>
         <View style={{ gap: 6 }}>
