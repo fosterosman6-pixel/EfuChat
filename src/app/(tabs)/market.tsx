@@ -91,7 +91,7 @@ export default function Market() {
       <View style={{ backgroundColor: colors.navy, paddingTop: insets.top + 6, paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6 }}>
           <View style={{ flex: 1 }}>
-            <T style={{ color: '#FFFFFF', fontSize: 24, fontFamily: fonts.displayXb }}>Market</T>
+            <T style={{ color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Market</T>
             <T style={{ color: colors.soft, fontSize: 14 }}>Buy and sell near you</T>
           </View>
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
@@ -159,7 +159,7 @@ export default function Market() {
                 <Tool icon="tag" label={dealCount ? `Deals · ${dealCount}` : 'Deals'} on={filters.deals} onPress={() => setFilters({ ...filters, deals: !filters.deals })} />
               </ScrollView>
               <View style={{ paddingHorizontal: 12, gap: 10 }}>
-                <T style={{ fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
+                <T style={{ fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>Shop by category</T>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingBottom: 2 }}>
                   {CATEGORIES.map((c) => {
                     const on = cat === c.id;
@@ -181,7 +181,7 @@ export default function Market() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}>
-              <T style={{ flex: 1, fontSize: 18, fontFamily: fonts.display, color: colors.navy }}>
+              <T style={{ flex: 1, fontSize: 22, fontFamily: fonts.display, color: colors.navy }}>
                 {items === null ? 'Loading…' : `Near you in ${everywhere ? 'Malawi' : town}`}
               </T>
               <Pressable accessibilityRole="button" accessibilityLabel="See all" onPress={() => setCat('all')} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -361,10 +361,10 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       </View>
       <View style={{ padding: 10, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <T style={{ fontSize: 16, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
+          <T style={{ fontSize: 18, fontFamily: fonts.display, color: '#15803D' }}>{mwk(priceNow(l))}</T>
           {sale && <T style={{ fontSize: 15, color: colors.muted, textDecorationLine: 'line-through' }}>{mwk(l.priceMWK)}</T>}
         </View>
-        <T style={{ fontSize: 15, fontFamily: fonts.bold }} numberOfLines={1}>
+        <T style={{ fontSize: 17, fontFamily: fonts.bold }} numberOfLines={1}>
           {l.title}
         </T>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

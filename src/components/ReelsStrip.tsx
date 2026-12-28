@@ -30,7 +30,7 @@ export function ReelsStrip({ refreshKey = 0 }: { refreshKey?: number }) {
     <View style={{ backgroundColor: '#FFFFFF', paddingVertical: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
         <Icon name="video" color={colors.lime600} size={22} />
-        <T style={{ flex: 1, fontFamily: fonts.extrabold, fontSize: 18 }}>Reels</T>
+        <T style={{ flex: 1, fontFamily: fonts.extrabold, fontSize: 22 }}>Reels</T>
         <Pressable accessibilityRole="button" accessibilityLabel="See all reels" onPress={() => router.push('/reels')} hitSlop={8}>
           <T style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.navy700 }}>See all ›</T>
         </Pressable>

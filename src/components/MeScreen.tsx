@@ -61,7 +61,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: tab ? 14 : 0, paddingRight: 6 }}>
           {!tab && <IconButton name="back" label="Back" onPress={() => router.back()} />}
           <View style={{ flex: 1 }}>
-            <T style={{ color: '#FFFFFF', fontSize: 24, fontFamily: fonts.displayXb }}>Me</T>
+            <T style={{ color: '#FFFFFF', fontSize: 28, fontFamily: fonts.displayXb }}>Me</T>
             <T style={{ color: colors.soft, fontSize: 14 }}>Your profile and settings</T>
           </View>
           <IconButton name="bell" label="Notifications" onPress={() => router.push('/notifications')} />
