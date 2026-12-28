@@ -104,7 +104,6 @@ export function TabBar({
                 styles.item,
                 focused && item.action !== 'create' && styles.activeItem,
                 item.action === 'create' && styles.createItem,
-                item.action === 'create' && styles.createItem,
                 pressed && styles.pressed,
               ]}
             >
