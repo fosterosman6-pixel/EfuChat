@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from 'react-native';
 import { useBlocked } from '../lib/follows';
+import { postViewCount } from '../lib/posts';
 import { loadReels } from '../lib/reels';
 import { colors, fonts } from '../lib/theme';
 import type { Post } from '../lib/types';
@@ -45,7 +46,19 @@ export function ReelsStrip({ refreshKey = 0 }: { refreshKey?: number }) {
 
 function ReelTile({ post }: { post: Post }) {
   const cover = useReelCover(post);
-  const views = post.counts?.views ?? 0;
+  // The stored counter is never incremented; the real count is the views subcollection (same as posts).
+  const [seen, setSeen] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    postViewCount(post.id).then(
+      (n) => live && setSeen(n),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [post.id]);
+  const views = Math.max(seen ?? 0, post.counts?.views ?? 0);
   return (
     <Pressable
       accessibilityRole="button"
