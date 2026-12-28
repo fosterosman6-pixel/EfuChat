@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../lib/icons';
 import { useLang, StringKey } from '../lib/i18n';
@@ -9,6 +9,18 @@ import { useEffect, useState } from 'react';
 import { subscribeChats } from '../lib/chats';
 import { subscribeOrders } from '../lib/orders';
 import { useSession } from '../lib/session';
+
+// Solid white tab icons (transparent PNG), tinted lime when active.
+const TAB_PICTURE: Record<string, number> = {
+  home: require('../../assets/tabbar/home.png'),
+  reels: require('../../assets/tabbar/reels.png'),
+  store: require('../../assets/tabbar/store.png'),
+  chat: require('../../assets/tabbar/chat.png'),
+  person: require('../../assets/tabbar/person.png'),
+};
+const TabIcon = ({ name, color }: { name: string; color: string }) => (
+  <Image source={TAB_PICTURE[name]} style={{ width: 28, height: 28, tintColor: color }} />
+);
 
 const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   home: { icon: 'home', label: 'home' },
@@ -45,7 +57,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         style={slotStyle}
       >
         <View>
-          <Icon name={tab.icon} color={col} size={28} />
+          <TabIcon name={tab.icon} color={col} />
           {name === "chats" && unread > 0 && (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{unread > 99 ? "99+" : unread}</Text>
@@ -63,7 +75,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
   const reelsKey = state.routes.find((r) => r.name === "reels")?.key;
   const reelsSlot = (
     <Pressable key="reels" accessibilityRole="button" accessibilityState={{ selected: reelsOn }} accessibilityLabel="Reels" onPress={() => (reelsOn ? undefined : reelsKey ? onTab(reelsKey) : router.push("/reels"))} style={[styles.slot, { flexGrow: WEIGHT.reels }, styles.divider]}>
-      <Icon name="reels" color={reelsOn ? colors.lime : INACTIVE} size={28} />
+      <TabIcon name="reels" color={reelsOn ? colors.lime : INACTIVE} />
       <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: reelsOn ? colors.lime : INACTIVE }]}>Reels</Text>
       {reelsOn && <View style={styles.activeLine} />}
     </Pressable>
