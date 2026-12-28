@@ -4,7 +4,6 @@ const { withAndroidStyles } = require('expo/config-plugins');
 
 const ITEMS = {
   'android:navigationBarColor': '#0A1F44',
-  'android:navigationBarContrastEnforced': 'false',
   'android:windowLightNavigationBar': 'false',
 };
 
