@@ -14,7 +14,7 @@ type TabItem = { id: string; label: string; icon: IconName; route?: string; acti
 
 const TAB_ITEMS: TabItem[] = [
   { id: 'home', label: 'Home', icon: 'home', route: 'home' },
-  { id: 'reels', label: 'Reels', icon: 'reels' },
+  { id: 'reels', label: 'Reels', icon: 'reels', route: 'reels' },
   { id: 'post', label: 'Post', icon: 'plus', action: 'create' },
   { id: 'chats', label: 'Messages', icon: 'chat', route: 'chats' },
   { id: 'access', label: 'Access', icon: 'person', route: 'me' },
@@ -22,8 +22,8 @@ const TAB_ITEMS: TabItem[] = [
 ];
 
 /**
- * Premium six-action dock. Existing tab routes remain in the TopTabs navigator;
- * Reels and Create open their existing root-level screens.
+ * Premium six-action dock. All six destinations use the same TopTabs navigator;
+ * Post opens the existing create menu as a modal action.
  */
 export function TabBar({
   state,
@@ -73,10 +73,6 @@ export function TabBar({
   const navigate = (item: TabItem) => {
     if (item.action === 'create') {
       router.push('/create');
-      return;
-    }
-    if (item.id === 'reels') {
-      router.push('/reels');
       return;
     }
     const route = state.routes.find((candidate) => candidate.name === item.route);
