@@ -14,16 +14,15 @@ type TabItem = { id: string; label: string; icon: IconName; route?: string; acti
 
 const TAB_ITEMS: TabItem[] = [
   { id: 'home', label: 'Home', icon: 'home', route: 'home' },
-  { id: 'reels', label: 'Reels', icon: 'reels', route: 'reels' },
+  { id: 'market', label: 'Market', icon: 'store', route: 'market' },
   { id: 'post', label: 'Post', icon: 'plus', action: 'create' },
   { id: 'chats', label: 'Messages', icon: 'chat', route: 'chats' },
   { id: 'access', label: 'Access', icon: 'person', route: 'me' },
-  { id: 'market', label: 'Market', icon: 'store', route: 'market' },
 ];
 
 /**
- * Premium six-action dock. All six destinations use the same TopTabs navigator;
- * Post opens the existing create menu as a modal action.
+ * Five-action dock. Post opens the existing create menu as a modal action.
+ * Reels remains a separate destination and is intentionally not a dock item.
  */
 export function TabBar({
   state,
@@ -60,8 +59,6 @@ export function TabBar({
 
   const activeId = pathname.startsWith('/create')
     ? 'post'
-    : pathname.startsWith('/reels')
-    ? 'reels'
     : pathname.startsWith('/me')
       ? 'access'
       : state.routes[state.index]?.name === 'chats'
