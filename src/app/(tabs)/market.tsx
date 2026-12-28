@@ -23,6 +23,8 @@ const TOWN_KEY = 'efuchat.marketTown';
 const ANYWHERE = 'Anywhere in Malawi';
 // Category tile colours (same palette as the approved mockup)
 
+type GridCell = { kind: 'item'; l: Listing } | { kind: 'pad' };
+
 export default function Market() {
   const barScroll = useBarScroll();
   const { profile } = useSession();
@@ -77,6 +79,8 @@ export default function Market() {
     if (sort === 'dear') list = [...list].sort((a, b) => priceNow(b) - priceNow(a));
     return list;
   }, [searched, filters, sort, town]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An odd count leaves one card alone in its row; a dashed slot beside it keeps it half width.
+  const grid: GridCell[] = shown.length % 2 === 1 ? [...shown.map((l) => ({ kind: 'item' as const, l })), { kind: 'pad' as const }] : shown.map((l) => ({ kind: 'item' as const, l }));
   const { width: winW } = useWindowDimensions();
   const dealCount = (items ?? []).filter((l) => onSale(l) && inTown(l)).length;
   const draftCount = searched.filter((l) => inTown(l) && match(l, draft)).length;
@@ -110,8 +114,8 @@ export default function Market() {
       </View>
 
       <FlatList onScroll={barScroll} scrollEventThrottle={16}
-        data={shown}
-        keyExtractor={(l) => l.id}
+        data={grid}
+        keyExtractor={(c) => (c.kind === 'item' ? c.l.id : 'pad')}
         numColumns={2}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.navy} colors={[colors.navy]} />}
         columnWrapperStyle={{ gap: 12, paddingHorizontal: 12 }}
@@ -221,14 +225,20 @@ export default function Market() {
             </View>
           )
         }
-        renderItem={({ item }) => (
-          <Card
-            l={item}
-            saved={saved.has(item.id)}
-            onSave={() => profile && saveListing(profile.uid, item.id, !saved.has(item.id)).catch(() => dialog('Could not save', 'Try again.'))}
-            sellerPhoto={sellers[item.sellerUid]?.photoURL}
-          />
-        )}
+        renderItem={({ item }) =>
+          item.kind === 'pad' ? (
+            <View accessibilityElementsHidden style={{ flex: 1, minHeight: 250, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.line, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
+              <T style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>More items{'\n'}appear here</T>
+            </View>
+          ) : (
+            <Card
+              l={item.l}
+              saved={saved.has(item.l.id)}
+              onSave={() => profile && saveListing(profile.uid, item.l.id, !saved.has(item.l.id)).catch(() => dialog('Could not save', 'Try again.'))}
+              sellerPhoto={sellers[item.l.sellerUid]?.photoURL}
+            />
+          )
+        }
       />
 
       {/* Town picker */}
@@ -347,7 +357,7 @@ function Card({ l, saved, onSave, sellerPhoto }: { l: Listing; saved: boolean; o
       onPress={() => router.push({ pathname: '/market/[id]', params: { id: l.id } })}
       style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', shadowColor: '#0A1F44', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }}
     >
-      <View style={{ aspectRatio: 1, backgroundColor: colors.lime100 }}>
+      <View style={{ aspectRatio: 1.3, backgroundColor: colors.lime100 }}>
         {l.cover ? <Image source={{ uri: l.cover }} style={{ width: '100%', height: '100%' }} /> : null}
         <Pressable
           accessibilityRole="button"
