@@ -1,5 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import * as Clipboard from 'expo-clipboard';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { dialog } from '../components/Dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -223,6 +227,24 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const mine = post.uid === me;
   const isFollowing = following.includes(post.uid);
   const [saved, setSaved] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // Downloads the reel to a temporary file, then opens the phone's share sheet so it can go to Gallery or Files.
+  async function saveToPhone() {
+    if (!uri) return dialog('Still loading', 'Try again in a moment.');
+    setSaving(true);
+    try {
+      const dest = new File(Paths.cache, `efuchat-reel-${post.id}.mp4`);
+      if (dest.exists) dest.delete();
+      const file = await File.downloadFileAsync(uri, dest);
+      if (!(await Sharing.isAvailableAsync())) return dialog('Could not save', 'Sharing is not available on this phone.');
+      await Sharing.shareAsync(file.uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4', dialogTitle: 'Save reel' });
+    } catch {
+      dialog('Could not save this reel', 'Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 6000, easing: Easing.linear, useNativeDriver: true }));
@@ -272,7 +294,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           icon="share"
           label="Share"
           a11y="Share"
-          onPress={() => Share.share({ message: `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` }).catch(() => {})}
+          onPress={() => setShareOpen(true)}
         />
         <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
       </View>
@@ -310,6 +332,24 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: barSpace, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' }}>
         <View style={{ width: `${Math.round(progress * 1000) / 10}%`, height: 4, backgroundColor: colors.lime }} />
       </View>
+      <Modal transparent animationType="slide" visible={shareOpen} onRequestClose={() => setShareOpen(false)}>
+        <Pressable accessibilityLabel="Close share" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setShareOpen(false)} />
+        <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28, gap: 10 }}>
+          <T style={{ fontSize: 18, fontFamily: fonts.extrabold, color: colors.navy }}>Share this reel</T>
+          {[
+            { label: 'Save to phone', disabled: saving, onPress: () => { setShareOpen(false); saveToPhone(); } },
+            { label: 'Copy link', onPress: () => { setShareOpen(false); Clipboard.setStringAsync(shareLink.reel(post.id)).then(() => dialog('Link copied')).catch(() => {}); } },
+            { label: 'More apps', onPress: () => { setShareOpen(false); Share.share({ message: `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` }).catch(() => {}); } },
+          ].map((o) => (
+            <Pressable key={o.label} accessibilityRole="button" accessibilityLabel={o.label} disabled={o.disabled} onPress={o.onPress} style={{ minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 16, backgroundColor: o.label === 'Save to phone' ? colors.lime : colors.surface100, opacity: o.disabled ? 0.5 : 1 }}>
+              <T style={{ fontSize: 16, fontFamily: fonts.extrabold, color: colors.navy }}>{o.label}</T>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => setShareOpen(false)} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+            <T style={{ fontSize: 16, fontFamily: fonts.bold, color: colors.muted }}>Cancel</T>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
