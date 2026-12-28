@@ -1,15 +1,4 @@
-import {
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans';
-import {
-  OpenSans_400Regular,
-  OpenSans_600SemiBold,
-  OpenSans_700Bold,
-  OpenSans_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/open-sans';
+import { Lato_400Regular, Lato_700Bold, Lato_900Black, useFonts } from '@expo-google-fonts/lato';
 import { router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
@@ -30,7 +19,7 @@ import { CallSessionProvider, useCallSession } from '../lib/callSession';
 import { OngoingCallBar } from '../components/OngoingCallBar';
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, OpenSans_800ExtraBold, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
+  const [loaded] = useFonts({ Lato_400Regular, Lato_700Bold, Lato_900Black });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.navy }} />;
 
   return (

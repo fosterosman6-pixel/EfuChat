@@ -1,31 +1,41 @@
 // EfuLogistix brand tokens, used across EfuChat.
+// EfuChat theme: Lato, with the palette and text tokens agreed on 28 Dec 2026.
+// Existing key names are kept so every screen picks up the change.
 export const colors = {
-  navy: '#0A1F44',
-  navy700: '#1E3A78',
-  lime: '#BFFF00',
-  lime600: '#4D7300',
+  navy: '#11221B', // was navy blue; now the dark tone
+  navy700: '#26332E',
+  lime: '#9AE600',
+  lime600: '#6CA616',
   lime100: '#EEF8D2',
   surface: '#FFFFFF',
   surface100: '#F4F6F9',
-  ink: '#0F1B38',
-  muted: '#566079',
+  ink: '#11221B',
+  body: '#3B4742',
+  muted: '#5E6B65',
+  placeholder: '#5A6B5C',
+  link: '#4A5550',
   line: '#DCE1EA',
   soft: '#C9D3E8',
+  white: '#FFFFFF',
+  green: '#6CA616',
   warning: '#9A5B00',
   danger: '#B42318',
   dangerTint: '#FDECEA',
   greyTint: '#E3E8F2',
 } as const;
 
+// Lato, loaded as font files. Lato-Medium and Lato-SemiBold are not in the Lato package,
+// so medium uses Regular and semibold uses Bold (agreed 28 Dec 2026).
 export const fonts = {
-  regular: 'OpenSans_400Regular',
-  semibold: 'OpenSans_600SemiBold',
-  bold: 'OpenSans_700Bold',
-  extrabold: 'OpenSans_800ExtraBold',
-  // Headings (option B): Plus Jakarta Sans
-  displaySemi: 'PlusJakartaSans_600SemiBold',
-  display: 'PlusJakartaSans_700Bold',
-  displayXb: 'PlusJakartaSans_800ExtraBold',
+  regular: 'Lato_400Regular',
+  medium: 'Lato_400Regular',
+  semibold: 'Lato_700Bold',
+  bold: 'Lato_700Bold',
+  black: 'Lato_900Black',
+  extrabold: 'Lato_900Black',
+  displaySemi: 'Lato_700Bold',
+  display: 'Lato_900Black',
+  displayXb: 'Lato_900Black',
 } as const;
 
 export const radius = { sm: 6, md: 12, lg: 16, xl: 24, full: 999 } as const;
