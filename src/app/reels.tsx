@@ -103,7 +103,7 @@ function ReelsFeed() {
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
       <Fade top height={150} alpha={0.8} />
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 44 }} />
+        <IconButton name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/home'))} />
         <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, alignSelf: 'center', padding: 3, borderRadius: 6, backgroundColor: 'rgba(17,34,27,0.72)' }}>
           {([['following', 'Following'], ['all', 'For you']] as const).map(([id, label]) => {
             const on = tab === id;
