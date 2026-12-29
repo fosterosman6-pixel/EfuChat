@@ -5,7 +5,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { dialog } from '../components/Dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ActivityIndicator, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, ActivityIndicator, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComingSoon } from '../components/ComingSoon';
 import { TabBar } from '../components/TabBar';
@@ -18,7 +18,6 @@ import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
 import { doc, getDoc } from '@react-native-firebase/firestore';
 import { db } from '../lib/firebase';
-import type { IconName } from '../lib/icons';
 import { shareLink } from '../lib/links';
 import type { Comment, Post } from '../lib/types';
 import { useVerifiedFlag } from '../lib/verified';
@@ -284,19 +283,14 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </View>
           {!mine && !isFollowing && !!me && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Follow ${post.author.name}`} hitSlop={8} onPress={() => setFollowing(me, post.uid, true).catch(() => {})} style={{ position: 'absolute', bottom: -11, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="plus" color={colors.navy} size={16} />
+              <Image source={require('../../assets/reels/follow.png')} style={{ width: 24, height: 24 }} />
             </Pressable>
           )}
         </Pressable>
-        <Side icon="heart" label={String(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
-        <Side icon="comment" label={String(counts.comments)} a11y="Comments" onPress={onComments} />
-        <Side
-          icon="share"
-          label="Share"
-          a11y="Share"
-          onPress={() => setShareOpen(true)}
-        />
-        <Side icon="bookmark" label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
+        <Side src={REEL_ICONS.like} srcOn={REEL_ICONS.likeOn} label={String(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
+        <Side src={REEL_ICONS.comment} label={String(counts.comments)} a11y="Comments" onPress={onComments} />
+        <Side src={REEL_ICONS.share} label="Share" a11y="Share" onPress={() => setShareOpen(true)} />
+        <Side src={REEL_ICONS.save} srcOn={REEL_ICONS.saveOn} label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
       </View>
 
       <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 14, gap: 6 }}>
@@ -325,7 +319,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </Pressable>
         )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-          <Icon name="music" color="#FFFFFF" size={15} />
+          <Image source={REEL_ICONS.disc} style={{ width: 20, height: 20, borderRadius: 10 }} />
           <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold }} numberOfLines={1}>{`${post.author.name} · Original audio`}</T>
         </View>
       </View>
@@ -354,12 +348,23 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   );
 }
 
-function Side({ icon, label, a11y, on, onPress }: { icon: IconName; label: string; a11y: string; on?: boolean; onPress: () => void }) {
+// Reel rail pictures (owner's icon set, assets/reels).
+const REEL_ICONS = {
+  like: require('../../assets/reels/like.png'),
+  likeOn: require('../../assets/reels/like_on.png'),
+  comment: require('../../assets/reels/comment.png'),
+  share: require('../../assets/reels/share.png'),
+  save: require('../../assets/reels/save.png'),
+  saveOn: require('../../assets/reels/save_on.png'),
+  disc: require('../../assets/reels/disc.png'),
+};
+
+function Side({ src, srcOn, label, a11y, on, onPress }: { src: number; srcOn?: number; label: string; a11y: string; on?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
       {/* A dark disc behind each icon keeps it visible on light videos. */}
       <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} color={icon === 'heart' && on ? '#EF4444' : on ? colors.lime : '#FFFFFF'} size={28} />
+        <Image source={on && srcOn ? srcOn : src} style={{ width: 30, height: 30 }} />
       </View>
       <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, marginTop: 2, height: 20 }}>{label}</T>
     </Pressable>
