@@ -30,7 +30,7 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
 
 const INACTIVE = '#FFFFFF';
 
-/** Flat navy bar, flush with the bottom edge: Home · Market · Post · Messages · Access (option C, approved). Reels is on the Home tabs. */
+/** Flat navy bar, flush with the bottom edge: Home · Market · + · Chat · Me (option C, approved). Reels is on the Home tabs. */
 export function TabBar({ state, onTab }: { state: { index: number; routes: { key: string; name: string }[] }; onTab: (routeKey: string) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
@@ -49,7 +49,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
     const tab = TABS[name];
     const focused = state.index === i;
     const col = focused ? colors.lime : INACTIVE;
-    const label = name === 'me' ? 'Access' : name === 'chats' ? 'Messages' : t(tab.label as StringKey);
+    const label = name === 'me' ? 'Me' : name === 'chats' ? 'Chat' : t(tab.label as StringKey);
     return (
       <Pressable
         key={route.key}
@@ -80,7 +80,6 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
       <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push('/create')} style={styles.postPill}>
         <Icon name="plus" color={colors.navy} size={18} />
       </Pressable>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: INACTIVE }]}>Post</Text>
     </View>
   );
 

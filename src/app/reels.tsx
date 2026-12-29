@@ -104,11 +104,11 @@ function ReelsFeed() {
       <Fade top height={150} alpha={0.8} />
       <View style={{ position: 'absolute', top: insets.top + 6, left: 6, right: 6, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 44 }} />
-        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, alignSelf: 'center', padding: 4, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, alignSelf: 'center', padding: 3, borderRadius: 6, backgroundColor: 'rgba(17,34,27,0.72)' }}>
           {([['following', 'Following'], ['all', 'For you']] as const).map(([id, label]) => {
             const on = tab === id;
             return (
-              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.lime : 'transparent' }}>
+              <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => { setTab(id); setActive(0); }} style={{ minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 4, backgroundColor: on ? colors.lime : 'transparent' }}>
                 <T style={{ color: on ? colors.navy : '#FFFFFF', fontSize: 16, fontFamily: fonts.extrabold }}>{label}</T>
               </Pressable>
             );
@@ -166,10 +166,40 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
     flashOpacity.setValue(1);
     Animated.timing(flashOpacity, { toValue: 0, duration: 450, delay: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }
+  // Double tap likes the reel and shows a big heart; a single tap pauses or plays.
+  const lastTap = useRef(0);
+  const heart = useRef(new Animated.Value(0)).current;
+  function bigHeart() {
+    heart.stopAnimation();
+    heart.setValue(0);
+    Animated.sequence([Animated.spring(heart, { toValue: 1, friction: 4, useNativeDriver: true }), Animated.delay(300), Animated.timing(heart, { toValue: 0, duration: 300, useNativeDriver: true })]).start();
+  }
+  function onVideoTap() {
+    const now = Date.now();
+    if (now - lastTap.current < 300) {
+      lastTap.current = 0;
+      setPaused(false);
+      setFlash(null);
+      bigHeart();
+      if (!liked) like();
+      return;
+    }
+    lastTap.current = now;
+    tapToggle();
+  }
   // Stops the reel when another tab is shown (the pager keeps screens mounted).
   const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const live = playing && focused;
+  // The music disc turns while the reel plays.
+  const discTurn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!live || paused) return;
+    const loop = Animated.loop(Animated.timing(discTurn, { toValue: 1, duration: 8000, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [live, paused, discTurn]);
+  const discSpin = discTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const [more, setMore] = useState(false);
   const [progress, setProgress] = useState(0);
   const me = user?.uid ?? '';
@@ -226,6 +256,17 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const mine = post.uid === me;
   const isFollowing = following.includes(post.uid);
   const [saved, setSaved] = useState(false);
+  // After a tap on +, the badge shows a check briefly, then disappears.
+  const [justFollowed, setJustFollowed] = useState(false);
+  useEffect(() => {
+    if (!justFollowed) return;
+    const t = setTimeout(() => setJustFollowed(false), 900);
+    return () => clearTimeout(t);
+  }, [justFollowed]);
+  function followTap() {
+    setJustFollowed(true);
+    setFollowing(me, post.uid, true).catch(() => {});
+  }
   const [shareOpen, setShareOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   // Downloads the reel to a temporary file, then opens the phone's share sheet so it can go to Gallery or Files.
@@ -255,7 +296,7 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   return (
     <View style={{ height, backgroundColor: '#000000' }}>
       {/* Acts on touch-down, not release, so a tap is never missed or delayed by the pager. */}
-      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'} onPressIn={tapToggle} style={{ flex: 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Play' : 'Pause'} onPressIn={onVideoTap} style={{ flex: 1 }}>
         {uri ? (
           <VideoView player={player} style={{ flex: 1 }} contentFit={wide ? 'contain' : 'cover'} nativeControls={false} />
         ) : (
@@ -274,23 +315,34 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
           </Animated.View>
         )}
       </Pressable>
+      {/* Big heart for a double tap. */}
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: height / 2 - 48, alignSelf: 'center', opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.1] }) }] }}>
+        <Image source={REEL_ICONS.likeOn} style={{ width: 96, height: 96 }} />
+      </Animated.View>
       <Fade height={300} alpha={0.8} />
 
-      <View style={{ position: 'absolute', right: 8, bottom: barSpace + 14, alignItems: 'center', gap: 14, width: 60 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })} style={{ marginBottom: 14 }}>
-          <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
-            <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
-          </View>
-          {!mine && !isFollowing && !!me && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Follow ${post.author.name}`} hitSlop={8} onPress={() => setFollowing(me, post.uid, true).catch(() => {})} style={{ position: 'absolute', bottom: -11, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={require('../../assets/reels/follow.png')} style={{ width: 24, height: 24 }} />
+      <View style={{ position: 'absolute', right: 12, bottom: barSpace + 16, alignItems: 'center', gap: 18, width: 56 }}>
+        <View style={{ alignItems: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${post.author.name}'s profile`} onPress={() => router.push({ pathname: '/profile/[uid]', params: { uid: post.uid } })}>
+            <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 26 }}>
+              <UserAvatar uid={post.uid} name={post.author.name} size={48} rounded={24} />
+            </View>
+          </Pressable>
+          {!mine && !!me && (!isFollowing || justFollowed) && (
+            <Pressable accessibilityRole="button" accessibilityLabel={justFollowed ? 'Following' : `Follow ${post.author.name}`} hitSlop={8} disabled={justFollowed} onPress={followTap} style={{ position: 'absolute', bottom: -10, alignSelf: 'center' }}>
+              <Image source={justFollowed ? REEL_ICONS.followed : REEL_ICONS.follow} style={{ width: 20, height: 20 }} />
             </Pressable>
           )}
-        </Pressable>
-        <Side src={REEL_ICONS.like} srcOn={REEL_ICONS.likeOn} label={String(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
-        <Side src={REEL_ICONS.comment} label={String(counts.comments)} a11y="Comments" onPress={onComments} />
-        <Side src={REEL_ICONS.share} label="Share" a11y="Share" onPress={() => setShareOpen(true)} />
-        <Side src={REEL_ICONS.save} srcOn={REEL_ICONS.saveOn} label="Save" a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
+        </View>
+        <Side src={REEL_ICONS.like} srcOn={REEL_ICONS.likeOn} size={34} label={fmtCount(counts.likes)} a11y={liked ? 'Unlike' : 'Like'} on={liked} onPress={like} />
+        <Side src={REEL_ICONS.comment} size={32} label={fmtCount(counts.comments)} a11y="Comments" onPress={onComments} />
+        <Side src={REEL_ICONS.share} size={32} label="Share" word a11y="Share" onPress={() => setShareOpen(true)} />
+        <Side src={REEL_ICONS.save} srcOn={REEL_ICONS.saveOn} size={30} label="Save" word a11y={saved ? 'Unsave' : 'Save'} on={saved} onPress={() => setSaved((x) => !x)} />
+        <View accessibilityLabel="Original audio" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View style={{ transform: [{ rotate: discSpin }] }}>
+            <UserAvatar uid={post.uid} name={post.author.name} size={24} rounded={12} />
+          </Animated.View>
+        </View>
       </View>
 
       <View style={{ position: 'absolute', left: 14, right: 84, bottom: barSpace + 14, gap: 6 }}>
@@ -357,16 +409,25 @@ const REEL_ICONS = {
   save: require('../../assets/reels/save.png'),
   saveOn: require('../../assets/reels/save_on.png'),
   disc: require('../../assets/reels/disc.png'),
+  follow: require('../../assets/reels/follow.png'),
+  followed: require('../../assets/reels/followed.png'),
 };
 
-function Side({ src, srcOn, label, a11y, on, onPress }: { src: number; srcOn?: number; label: string; a11y: string; on?: boolean; onPress: () => void }) {
+/** Count as 999, 1.2K, 25K, 1.5M. */
+function fmtCount(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 10_000) return `${(Math.floor(n / 100) / 10).toFixed(1)}K`;
+  if (n < 1_000_000) return `${Math.round(n / 1000)}K`;
+  if (n < 10_000_000) return `${(Math.floor(n / 100_000) / 10).toFixed(1)}M`;
+  return `${Math.round(n / 1_000_000)}M`;
+}
+
+// Icons only, with a soft shadow so they read on any video. Each tap area is at least 48 dp.
+function Side({ src, srcOn, size, label, word, a11y, on, onPress }: { src: number; srcOn?: number; size: number; label: string; word?: boolean; a11y: string; on?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ alignItems: 'center', minWidth: 56, paddingVertical: 4 }}>
-      {/* A dark disc behind each icon keeps it visible on light videos. */}
-      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={on && srcOn ? srcOn : src} style={{ width: 30, height: 30 }} />
-      </View>
-      <T style={{ color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bold, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 6, marginTop: 2, height: 20 }}>{label}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} hitSlop={6} style={{ alignItems: 'center', minWidth: 56, minHeight: 48 }}>
+      <Image source={on && srcOn ? srcOn : src} style={{ width: size, height: size, shadowColor: '#000000', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
+      <T style={{ color: '#FFFFFF', fontSize: 12, fontFamily: word ? fonts.semibold : fonts.bold, marginTop: 4, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 }}>{label}</T>
     </Pressable>
   );
 }
