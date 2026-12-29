@@ -50,6 +50,9 @@ function ReelsFeed() {
   const [tab, setTab] = useState<'all' | 'following'>('all');
   const [active, setActive] = useState(0);
   const [commentsFor, setCommentsFor] = useState<Post | null>(null);
+  /** The reel that is playing right now (not paused). The tab bar hides while it plays. */
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const barShown = !(playingId && all?.[active]?.id === playingId);
 
   /** Opened from a reel in the feed (or a shared link): that reel plays first. */
   const { start } = useLocalSearchParams<{ start?: string }>();
@@ -97,7 +100,7 @@ function ReelsFeed() {
           getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
           windowSize={3}
           initialNumToRender={1}
-          renderItem={({ item, index }) => <ReelItem post={item} height={height} playing={index === active && !commentsFor} onComments={() => setCommentsFor(item)} />}
+          renderItem={({ item, index }) => <ReelItem post={item} height={height} playing={index === active && !commentsFor} barShown={barShown} onPlaying={(p) => setPlayingId((cur) => (p ? item.id : cur === item.id ? null : cur))} onComments={() => setCommentsFor(item)} />}
         />
       )}
       {/* Top bar over a dark fade, so it stays readable on bright videos. */}
@@ -117,12 +120,14 @@ function ReelsFeed() {
         <IconButton name="search" label="Search" onPress={() => router.push('/explore')} />
         <IconButton name="plus" label="New reel" onPress={() => router.push('/create-reel')} />
       </View>
+      {barShown && (
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <TabBar
           state={{ index: 0, routes: [{ key: 'home', name: 'home' }, { key: 'market', name: 'market' }, { key: 'chats', name: 'chats' }, { key: 'me', name: 'me' }] }}
           onTab={(key) => router.navigate(REEL_TAB_PATH[key as keyof typeof REEL_TAB_PATH])}
         />
       </View>
+      )}
       {commentsFor && <CommentsSheet post={commentsFor} onClose={() => setCommentsFor(null)} />}
     </View>
   );
@@ -143,12 +148,13 @@ function Fade({ top, height = 140, alpha = 0.62 }: { top?: boolean; height?: num
   );
 }
 
-function ReelItem({ post, height, playing, onComments }: { post: Post; height: number; playing: boolean; onComments: () => void }) {
+function ReelItem({ post, height, playing, barShown, onPlaying, onComments }: { post: Post; height: number; playing: boolean; barShown: boolean; onPlaying: (p: boolean) => void; onComments: () => void }) {
   const insets = useSafeAreaInsets();
   const { user, profile } = useSession();
   const following = useFollowing();
   // Height of the bottom bar (80 pill + 10 padding + safe area); text and rail sit above it.
-  const barSpace = 70 + Math.max(insets.bottom, 0);
+  // With the bar hidden (reel playing), text and rail sit just above the screen edge.
+  const barSpace = barShown ? 70 + Math.max(insets.bottom, 0) : 16 + Math.max(insets.bottom, 0);
   const [uri, setUri] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [liked, setLikedState] = useState(false);
@@ -191,6 +197,8 @@ function ReelItem({ post, height, playing, onComments }: { post: Post; height: n
   const [focused, setFocused] = useState(true);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const live = playing && focused;
+  // Tell the screen when this reel is actually playing (not paused), so the bar can hide.
+  useEffect(() => { onPlaying(live && !paused); }, [live, paused]); // eslint-disable-line react-hooks/exhaustive-deps
   // The music disc turns while the reel plays.
   const discTurn = useRef(new Animated.Value(0)).current;
   useEffect(() => {

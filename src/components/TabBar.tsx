@@ -28,9 +28,14 @@ const TABS: Record<string, { icon: IconName; label: StringKey | 'Me' }> = {
   me: { icon: 'person', label: 'Me' },
 };
 
-const INACTIVE = '#FFFFFF';
+// Spec (approved 29 Dec 2026): white bar, dark green active, grey inactive, lime line and Post button.
+const ACTIVE = '#064E2B';
+const INACTIVE = '#6B7A72';
+const LIME_SPEC = '#8FE000';
+const BAR_HEIGHT = 68;
+const POST_SIZE = 56;
 
-/** Flat navy bar, flush with the bottom edge: Home · Market · + · Chat · Me (option C, approved). Reels is on the Home tabs. */
+/** White bar on the bottom edge: Home · Market · Post · Chat · Me. Post opens the create screen and is never the active tab. */
 export function TabBar({ state, onTab }: { state: { index: number; routes: { key: string; name: string }[] }; onTab: (routeKey: string) => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useLang();
@@ -48,7 +53,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
     const route = state.routes[i];
     const tab = TABS[name];
     const focused = state.index === i;
-    const col = focused ? colors.lime : INACTIVE;
+    const col = focused ? ACTIVE : INACTIVE;
     const label = name === 'me' ? 'Me' : name === 'chats' ? 'Chat' : t(tab.label as StringKey);
     return (
       <Pressable
@@ -59,6 +64,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
         onPress={() => { if (!focused) onTab(route.key); }}
         style={styles.slot}
       >
+        {focused && <View style={styles.activeLine} />}
         <View>
           <TabIcon name={tab.icon} color={col} />
           {name === 'chats' && unread > 0 && (
@@ -68,7 +74,7 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
           )}
           {name === 'market' && newOrders > 0 && <View style={styles.dot} />}
         </View>
-        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }]}>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, { color: col }, focused && styles.labelOn]}>
           {label}
         </Text>
       </Pressable>
@@ -77,15 +83,18 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
 
   const postSlot = (
     <View key="post" style={styles.slot}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Create" hitSlop={6} onPress={() => router.push('/create')} style={styles.postPill}>
-        <Icon name="plus" color={colors.navy} size={18} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Post" hitSlop={6} onPress={() => router.push('/create')} style={styles.postWrap}>
+        <View style={styles.postCircle}>
+          <Icon name="plus" color="#FFFFFF" size={28} />
+        </View>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.label, styles.labelOn, { color: ACTIVE, marginTop: 4 }]}>Post</Text>
       </Pressable>
     </View>
   );
 
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 0) }]}>
+      <View style={[styles.bar, { height: BAR_HEIGHT + Math.max(insets.bottom, 0), paddingBottom: Math.max(insets.bottom, 0) }]}>
         {itemFor('home')}
         {itemFor('market')}
         {postSlot}
@@ -97,13 +106,41 @@ export function TabBar({ state, onTab }: { state: { index: number; routes: { key
 }
 
 const styles = StyleSheet.create({
-  // Flat bar on the bottom edge: navy, a thin lime line on top, five equal slots.
-  bar: { flexDirection: 'row', backgroundColor: colors.navy, borderTopWidth: 1.5, borderTopColor: 'rgba(198,244,50,0.7)', paddingTop: 10 },
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 58 },
-  label: { fontSize: 14, fontFamily: fonts.semibold },
-  // Post is a small lime pill, not a raised circle.
-  postPill: { width: 60, height: 28, borderRadius: 14, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -8, right: -12, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy, alignItems: 'center', justifyContent: 'center' },
+  // White bar on the bottom edge with a light top border and a soft shadow above it.
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 8,
+  },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 8, height: BAR_HEIGHT },
+  // 3dp lime line above the active item, the width of the item, rounded ends.
+  activeLine: { position: 'absolute', top: -1, left: 6, right: 6, height: 3, borderRadius: 2, backgroundColor: LIME_SPEC },
+  label: { fontSize: 12, fontFamily: fonts.regular, marginTop: 4 },
+  labelOn: { fontFamily: fonts.bold },
+  // Post: 56dp lime circle, 4dp white ring, lifted about 18dp above the bar.
+  postWrap: { alignItems: 'center', marginTop: -18 },
+  postCircle: {
+    width: POST_SIZE,
+    height: POST_SIZE,
+    borderRadius: POST_SIZE / 2,
+    backgroundColor: LIME_SPEC,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  badge: { position: 'absolute', top: -8, right: -12, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 14, fontFamily: fonts.extrabold },
-  dot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.navy },
+  dot: { position: 'absolute', top: -2, right: -4, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: '#FFFFFF' },
 });
