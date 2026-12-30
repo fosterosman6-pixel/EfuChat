@@ -90,7 +90,7 @@ export function MeScreen({ tab = false }: { tab?: boolean }) {
                 <T style={{ fontSize: 22, fontFamily: fonts.displayXb, flexShrink: 1 }} numberOfLines={1}>
                   {profile?.name}
                 </T>
-                {profile?.verified && <Icon name="verified" color={colors.lime600} size={20} />}
+                {profile?.verified && <Icon name="verified" color={colors.verified} size={20} />}
               </View>
               <T style={{ color: colors.muted, fontSize: 15 }} numberOfLines={1}>
                 {profile?.about ?? ''}

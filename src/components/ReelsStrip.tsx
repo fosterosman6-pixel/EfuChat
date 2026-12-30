@@ -64,7 +64,7 @@ function ReelTile({ post }: { post: Post }) {
       accessibilityRole="button"
       accessibilityLabel={`Watch ${post.author.name}'s reel`}
       onPress={() => router.push({ pathname: '/reels', params: { start: post.id } })}
-      style={{ width: 124, height: 208, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.navy, justifyContent: 'space-between', padding: 8 }}
+      style={{ width: 124, height: 186, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.navy, justifyContent: 'space-between', padding: 8 }}
     >
       {cover ? (
         <Image source={{ uri: cover }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />

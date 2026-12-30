@@ -210,7 +210,7 @@ export default function MarketItem() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <T style={{ fontFamily: fonts.bold }}>{mine ? 'You' : l.seller.name}</T>
-                {l.seller.verified && <Icon name="verified" color={colors.lime600} size={16} />}
+                {l.seller.verified && <Icon name="verified" color={colors.verified} size={16} />}
               </View>
               <T style={{ fontSize: 13, color: colors.muted }}>{seller?.town ? `Seller · ${seller.town}` : 'Seller'}</T>
             </View>

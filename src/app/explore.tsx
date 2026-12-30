@@ -51,6 +51,11 @@ export default function Explore() {
         else setStatus(`Nobody is called ${s} yet.`);
       } else {
         const phone = s.startsWith('+') ? '+' + s.replace(/\D/g, '') : toE164(COUNTRIES[0].dial, s);
+        // Text with no digits (e.g. "f") is not a phone number: say what to type instead of failing the lookup.
+        if (!/\d/.test(phone)) {
+          setStatus('Type #tag, @name or a phone number.');
+          return;
+        }
         const u = await findUserByPhone(phone);
         if (u) setPerson(u);
         else setStatus('Type #tag, @name or a phone number.');

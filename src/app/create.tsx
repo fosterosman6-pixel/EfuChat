@@ -14,16 +14,16 @@ type Big = { icon: IconName; title: string; sub: string; dark?: boolean; tint?: 
 export default function CreateMenu() {
   const insets = useSafeAreaInsets();
   const [matola, setMatola] = useState(false);
-  const go = (path: '/new-story' | '/new-chat' | '/create-post' | '/create-reel') => {
+  const go = (path: '/new-story' | '/new-chat' | '/create-post' | '/create-reel' | '/sell') => {
     router.back();
     router.push(path);
   };
 
   const tiles: Big[] = [
-    { icon: 'edit', title: 'Post', sub: 'Text or poll', dark: true, go: () => go('/create-post') },
-    { icon: 'reels', title: 'Reel', sub: REELS_ENABLED ? 'Short video, up to 60 seconds' : 'Coming soon', tint: true, go: REELS_ENABLED ? () => go('/create-reel') : undefined },
-    { icon: 'camera', title: 'Story', sub: 'Gone in 24 hours', go: () => go('/new-story') },
-    { icon: 'chat', title: 'Chat', sub: 'Message a contact', go: () => go('/new-chat') },
+    { icon: 'edit', title: 'Post', sub: 'Share a photo or update', go: () => go('/create-post') },
+    { icon: 'reels', title: 'Reel', sub: REELS_ENABLED ? 'Short vertical video' : 'Coming soon', go: REELS_ENABLED ? () => go('/create-reel') : undefined },
+    { icon: 'store', title: 'Sell on Market', sub: 'List a product and its price', go: () => go('/sell') },
+    { icon: 'camera', title: 'Story', sub: 'Disappears in 24 hours', go: () => go('/new-story') },
   ];
 
   return (
@@ -35,27 +35,18 @@ export default function CreateMenu() {
           <T style={{ fontSize: 20, fontFamily: fonts.extrabold }}>Create</T>
           <IconButton name="close" label="Close" color={colors.muted} size={20} onPress={() => router.back()} />
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {tiles.map((b) => {
-            const bg = b.dark ? colors.navy : b.tint ? colors.lime100 : colors.surface100;
-            const fg = b.dark ? '#FFFFFF' : colors.ink;
-            return (
-              <Pressable
-                key={b.title}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !b.go }}
-                onPress={b.go}
-                style={{ flexGrow: 1, flexBasis: '40%', padding: 16, borderRadius: 16, backgroundColor: bg, gap: 10, opacity: b.go ? 1 : 0.7 }}
-              >
-                <Tile name={b.icon} bg={b.dark || b.tint ? colors.lime : colors.navy} fg={b.dark || b.tint ? colors.navy : colors.lime} size={42} />
-                <View>
-                  <T style={{ fontFamily: fonts.bold, color: fg }}>{b.title}</T>
-                  <T style={{ fontSize: 12, color: b.dark ? colors.soft : colors.muted }}>{b.sub}</T>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Card style={{ marginHorizontal: 0, borderWidth: 1, borderColor: colors.line }}>
+          {tiles.map((b, i) => (
+            <Row
+              key={b.title}
+              left={<Tile name={b.icon} bg={colors.lime100} fg={colors.lime600} />}
+              title={b.title}
+              subtitle={b.sub}
+              onPress={b.go}
+              last={i === tiles.length - 1}
+            />
+          ))}
+        </Card>
         <Card style={{ marginHorizontal: 0, borderWidth: 1, borderColor: colors.line }}>
           <Row left={<Tile name="group" bg={colors.surface100} fg={colors.navy} />} title="New group" subtitle="Chat with several people" onPress={() => router.replace('/new-group')} />
           <Row left={<Tile name="wallet" bg={colors.lime100} fg={colors.lime600} />} title="Send money" subtitle="Airtel Money or TNM Mpamba" onPress={() => router.replace('/send-money')} />

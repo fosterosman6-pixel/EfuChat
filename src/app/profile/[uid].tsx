@@ -118,7 +118,7 @@ export default function Profile() {
           <View style={{ paddingHorizontal: 16, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <T style={{ color: '#FFFFFF', fontSize: 24, fontFamily: fonts.extrabold }}>{person?.name}</T>
-              {person?.verified && <Icon name="verified" color={colors.lime} size={22} />}
+              {person?.verified && <Icon name="verified" color={colors.verified} size={22} />}
             </View>
             {person?.handle ? <T style={{ color: colors.soft, fontSize: 13 }}>@{person.handle}</T> : null}
             {(person?.about || person?.town) ? (

@@ -172,7 +172,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
             <T style={{ fontFamily: fonts.bold }} numberOfLines={1}>
               {post.author.name}
             </T>
-            {authorVerified && <Icon name="verified" color={colors.lime600} size={16} />}
+            {authorVerified && <Icon name="verified" color={colors.verified} size={16} />}
           </View>
           <T style={{ fontSize: 14, color: colors.muted }}>
             {post.sponsored ? 'Sponsored' : `${post.author.handle ? `@${post.author.handle} · ` : ''}${ago(post.createdAt)}`}
@@ -249,7 +249,7 @@ export function PostCard({ post, onOpen = true, photo, following, onFollow, flat
             onPress={() => router.push({ pathname: '/send-money', params: { uid: post.uid, name: post.author.name, note: 'Tip for your post' } })}
           />
         )}
-        <Action icon="share" label="Share" a11y="Share" onPress={() => Share.share({ message: post.kind === 'reel' ? `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` : `${post.author.name} on EfuChat${post.text ? `: ${post.text.slice(0, 160)}` : ''}\n${shareLink.post(post.id)}` }).catch(() => {})} />
+        <ShareButton onPress={() => Share.share({ message: post.kind === 'reel' ? `Watch ${post.author.name}'s reel on EfuChat${post.text ? `: ${post.text.slice(0, 120)}` : ''}\n${shareLink.reel(post.id)}` : `${post.author.name} on EfuChat${post.text ? `: ${post.text.slice(0, 160)}` : ''}\n${shareLink.post(post.id)}` }).catch(() => {})} />
       </View>
       <Modal visible={viewersOpen} transparent animationType="slide" onRequestClose={() => setViewersOpen(false)}>
         <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(10,34,83,0.55)' }} onPress={() => setViewersOpen(false)} />
@@ -344,6 +344,25 @@ function Action({ icon, label, color = colors.ink, a11y, onPress }: { icon: 'hea
         {label}
       </T>
     </Pressable>
+  );
+}
+
+/** Share as a lime pill with the app's own share PNG (tinted navy so it reads on the pale pill). */
+function ShareButton({ onPress }: { onPress: () => void }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Share"
+        onPress={onPress}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.lime, backgroundColor: '#F4FBE0' }}
+      >
+        <Image source={require('../../assets/reels/share.png')} style={{ width: 20, height: 20 }} tintColor={colors.navy} resizeMode="contain" />
+        <T style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.navy }} numberOfLines={1} fit>
+          Share
+        </T>
+      </Pressable>
+    </View>
   );
 }
 

@@ -22,6 +22,7 @@ export const colors = {
   danger: '#B42318',
   dangerTint: '#FDECEA',
   greyTint: '#E3E8F2',
+  verified: '#2563EB', // verified badge blue (approved 30 Dec 2026)
 } as const;
 
 // Lato, loaded as font files. Lato-Medium and Lato-SemiBold are not in the Lato package,

@@ -358,7 +358,7 @@ function ReelItem({ post, height, playing, barShown, onPlaying, onComments }: { 
           <T style={{ color: '#FFFFFF', fontSize: 16, fontFamily: fonts.extrabold, flexShrink: 1 }} numberOfLines={1}>
             {post.author.name}
           </T>
-          {authorVerified && <Icon name="verified" color={colors.lime} size={18} />}
+          {authorVerified && <Icon name="verified" color={colors.verified} size={18} />}
           {!mine && !!me && (
             <Pressable
               accessibilityRole="button"
