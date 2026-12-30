@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { mwk, onSale, priceNow, saveListing, subscribeListings, subscribeSavedIds, type Listing } from '../lib/market';
 import { useSession } from '../lib/session';
 import { colors, fonts } from '../lib/theme';
@@ -13,7 +13,7 @@ const GAP = 12;
 const PAD = 16;
 
 /**
- * Items for sale, as a two-column grid (2 rows at most) on the home feed.
+ * Items for sale, as a horizontal row of cards on the home feed.
  * Card: square photo with a save heart, then price, title, seller, delivery and Secure pay (only when enabled).
  */
 export function MarketStrip() {
@@ -33,13 +33,13 @@ export function MarketStrip() {
           <Icon name="chev" color={colors.lime600} size={16} />
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: PAD }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: GAP, paddingHorizontal: PAD }}>
         {items.map((l) => (
-          <View key={l.id} style={{ width: '50%', flexGrow: 0, paddingHorizontal: GAP / 2, paddingBottom: GAP, flexBasis: '50%' }}>
+          <View key={l.id} style={{ width: 170 }}>
             <ListingCard l={l} saved={saved.has(l.id)} uid={profile?.uid} />
           </View>
         ))}
-      </View>
+      </ScrollView>
     </View>
   );
 }
